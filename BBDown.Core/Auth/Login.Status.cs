@@ -4,8 +4,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-using BBDown.Core.Util;
-
 using static BBDown.Core.Logger;
 using static BBDown.Core.Util.Utils;
 

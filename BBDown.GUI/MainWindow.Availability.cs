@@ -1,10 +1,8 @@
 #pragma warning disable CS8602 // Avalonia 源生成的 x:Name 控件字段可空
 
-using System;
 using System.Collections.Generic;
 using System.Linq;
 
-using Avalonia.Controls;
 using Avalonia.Interactivity;
 
 using BBDown.Core.Download;

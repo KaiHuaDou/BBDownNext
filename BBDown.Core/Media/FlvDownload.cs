@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -14,7 +13,6 @@ using static BBDown.Core.Download.DownloadUtil;
 using static BBDown.Core.Logger;
 using static BBDown.Core.Parser;
 using static BBDown.Core.Util.RetryUtil;
-using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Media;
 

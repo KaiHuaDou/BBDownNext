@@ -6,7 +6,6 @@ using System.Threading.Channels;
 using System.Threading.Tasks;
 
 using BBDown.Core;
-using BBDown.Core.Download;
 using BBDown.Core.Pipeline;
 using BBDown.Core.Workflow;
 

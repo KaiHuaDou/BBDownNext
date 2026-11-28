@@ -3,7 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:workflow="using:BBDown.Core.Workflow"
         Title="请选择"
-        Width="420"
+        Width="560"
+        MinWidth="420"
+        SizeToContent="Height"
         CanResize="False"
         WindowStartupLocation="CenterOwner">
     <StackPanel Margin="20">
@@ -11,13 +13,14 @@
                    Margin="0,0,0,12"
                    FontSize="14"
                    TextWrapping="Wrap" />
-        <ListBox x:Name="OptionList" MaxHeight="300" HorizontalAlignment="Stretch">
+        <ListBox x:Name="OptionList" MaxHeight="420" HorizontalAlignment="Stretch">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="workflow:AskOption">
-                    <Button Padding="12,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                    <Button Padding="12,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                             Click="OptionClicked"
-                            Content="{Binding Label}"
-                            Tag="{Binding}" />
+                            Tag="{Binding}">
+                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" HorizontalAlignment="Stretch" />
+                    </Button>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>

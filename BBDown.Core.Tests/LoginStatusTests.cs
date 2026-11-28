@@ -1,7 +1,5 @@
 using System;
 
-using BBDown.Core.Auth;
-
 namespace BBDown.Core.Tests;
 
 public class LoginStatusTests

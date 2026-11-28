@@ -2,7 +2,6 @@ using System;
 using System.Threading.Tasks;
 
 using BBDown.Core.Entity;
-using BBDown.Core.PlayUrl;
 
 namespace BBDown.Core.Tests;
 
