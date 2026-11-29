@@ -30,6 +30,7 @@
 - **依赖升级**
     - Avalonia 12.1.4 → 12.2.0，Downloader 5.10.2 → 7.1.0，QRCoder 1.8.1 → 1.9.0，System.CommandLine 2.0.14 → 3.0.0
     - Microsoft.Testing.Extensions.TrxReport 2.5.2 → 2.5.3，xunit.v3 4.0.2 → 4.0.3
+    - WebUI：Vite 8.3.5 → 8.4.0、Vitest 5.0.5 → 5.1.2、UnoCSS 66.12 → 66.13，Vue 插件与 `@types/node` 同步升级
 
 ## [v2.3.1]
 

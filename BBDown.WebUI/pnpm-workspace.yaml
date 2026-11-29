@@ -1,6 +1,9 @@
 minimumReleaseAge: 0
 autoDedupe: true
 
+lockfile:
+  includeResolutionSettings: true
+
 overrides:
   'vue': 'rc'
   '@vue/compiler-core': 'rc'

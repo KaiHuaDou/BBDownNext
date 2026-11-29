@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag, e.g. v2.1.0（留空则使用触发 ref）"
+        description: "Release tag, e.g. v2.1.0"
         required: true
 
 concurrency:
@@ -29,31 +29,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Resolve latest green ci.yml run
-        id: ci
+      - name: Download artifacts from latest green ci.yml / gui.yml runs
+        shell: bash
         run: |
-          RUN=$(gh run list --workflow ci.yml --commit "${{ github.sha }}" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
-          if [ -z "$RUN" ]; then
-            # 该 commit 上无绿色 ci.yml 运行（常见于仅改文档而 paths-ignore 跳过 CI）：
-            # 代码与上次绿色运行一致，退而复用 main 上最近一次成功运行，避免发版直接中止。
-            echo "::warning::该 commit 无成功的 ci.yml 运行，改用 main 上最近一次绿色 ci.yml 运行复用产物"
-            RUN=$(gh run list --workflow ci.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
-          fi
-          echo "run=$RUN" >> "$GITHUB_OUTPUT"
-          if [ -z "$RUN" ]; then
-            echo "::error::未找到任何成功的 ci.yml 运行，无法复用产物（请先等 main 上的 CI 变绿）"
-            exit 1
-          fi
-
-      - name: Download CLI artifacts from that run
-        run: gh run download "${{ steps.ci.outputs.run }}" --pattern 'BBDown_*' --dir artifacts
-
-      - name: Download GUI artifacts (latest green gui.yml run)
-        run: |
-          GRUN=$(gh run list --workflow gui.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
-          if [ -n "$GRUN" ]; then
-            gh run download "$GRUN" --pattern 'BBDown_GUI_*' --dir artifacts || true
-          fi
+          for wf in ci.yml gui.yml; do
+            RUN=$(gh run list --workflow "$wf" --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ -z "$RUN" ]; then
+              echo "::error::$wf 没有成功运行，无法复用产物（请先等 main 上的构建变绿）"
+              exit 1
+            fi
+            echo "$wf 复用运行 $RUN"
+            gh run download "$RUN" --pattern 'BBDown_*' --dir artifacts
+          done
 
       - name: Flatten artifacts
         shell: bash
