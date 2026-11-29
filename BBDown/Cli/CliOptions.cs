@@ -126,6 +126,7 @@ internal static class CliOptions
           A：专栏 - Markdown 文件
           i：专栏 - 图片
           M：专栏 - YAML Frontmatter
+        多个字符连写，如 sS；也可重复选项
         用 --with 追加、--without 移除
         """,
         DefaultValueFactory = _ => [ContentSelector.Default]

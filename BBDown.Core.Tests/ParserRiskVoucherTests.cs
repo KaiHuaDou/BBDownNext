@@ -84,10 +84,10 @@ public class ParserRiskVoucherTests
         Assert.Contains("-404", ex.Message);
     }
 
-    private static Task<ParsedResult> ExtractAsync(ApiType api, bool isEpisode = false)
+    private static async Task<ParsedResult> ExtractAsync(ApiType api, bool isEpisode = false)
     {
         // IsEpisode 只认 Ep / Season 类型，传 Av 会悄悄落到 UGC 分支
         ResourceId id = isEpisode ? new ResourceId.Ep(123) : new ResourceId.Av(170001);
-        return Parser.ExtractTracksAsync(id, "170001", "170001", isEpisode ? "123" : "", api, "", AppConfig.Empty);
+        return await Parser.ExtractTracksAsync(id, "170001", "170001", isEpisode ? "123" : "", api, "", AppConfig.Empty);
     }
 }

@@ -54,8 +54,18 @@ internal static class ConfigParser
                     continue;
                 }
 
-                extraOptions.Add(o.Option.Name);
-                extraOptions.AddRange(o.Tokens.Select(t => t.Value));
+                if (o.Tokens.Count == 0)
+                {
+                    extraOptions.Add(o.Option.Name);
+                    continue;
+                }
+
+                // 数组选项的值只能各配一次选项名重放：拼成「一次出现 + 多个值」时，第一个之后的值会落到未匹配 token
+                foreach (var token in o.Tokens)
+                {
+                    extraOptions.Add(o.Option.Name);
+                    extraOptions.Add(token.Value);
+                }
             }
 
             //命令行未给出 url 时才由配置文件补齐；位置参数须排在最前，避免被开关型选项吞掉

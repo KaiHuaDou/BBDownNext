@@ -104,6 +104,26 @@ public class ContentSelectorTests
         Assert.Contains("无效的内容字符「y」", warning);
     }
 
+    // 一个选项 token 只能带一个值，多字符常写成 "a, v；s"：分隔符跳过，不报警告
+    [Fact]
+    public void Resolve_SeparatedChars_ReadAsOneSet( )
+    {
+        var flags = Resolve(out var warnings, get: ["a, v；s"]);
+        Assert.Empty(warnings);
+        Assert.Equal(DownloadContent.Audio | DownloadContent.Video | DownloadContent.Subtitle, flags);
+    }
+
+    [Theory]
+    [InlineData("sS", true)]
+    [InlineData("avc", true)]
+    [InlineData("", false)]
+    [InlineData("B V", false)]
+    [InlineData("-W", false)]
+    public void IsContentOnly_DetectsContentChars(string value, bool expected)
+    {
+        Assert.Equal(expected, ContentSelector.IsContentOnly(value));
+    }
+
     // ---- 依赖规则 ----
 
     [Fact]

@@ -32,8 +32,9 @@ public static class Buvid
     /// </summary>
     // 进程内共享的初始化任务不捕获调用方令牌：抢到锁者的 ct 一旦取消或超时，
     // 其余并发任务会一直 await 一个已死任务，故取消只在 await 处生效
-    public static Task InitAsync(CancellationToken ct = default)
+    public static async Task InitAsync(CancellationToken ct = default)
     {
+        Task task;
         lock (gate)
         {
             if (initTask is null || Volatile.Read(ref initFailed) != 0)
@@ -42,8 +43,10 @@ public static class Buvid
                 initTask = InitCoreAsync( );
             }
 
-            return initTask.WaitAsync(ct);
+            task = initTask;
         }
+
+        await task.WaitAsync(ct);
     }
 
     private static async Task InitCoreAsync( )

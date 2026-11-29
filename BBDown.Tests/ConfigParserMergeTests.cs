@@ -69,6 +69,16 @@ public sealed class ConfigParserMergeTests : IDisposable
         Assert.True(opt.Content.Has(DownloadContent.AiSubtitle));
     }
 
+    // 同一数组选项在配置里写多行：重放时每个值各带一次选项名，第二个值不能变成未匹配 token
+    [Fact]
+    public void Config_RepeatedArrayOption_KeepsEveryValue( )
+    {
+        var opt = Merge("-W s\n-W S\n", SampleUrl);
+        Assert.False(opt.Content.Has(DownloadContent.Subtitle));
+        Assert.False(opt.Content.Has(DownloadContent.AiSubtitle));
+        Assert.True(opt.Content.Has(DownloadContent.Video));
+    }
+
     [Fact]
     public void Config_IgnoresCommentsAndBlankLines( )
     {

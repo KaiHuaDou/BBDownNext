@@ -160,6 +160,25 @@ public static class ContentSelector
         return builder.ToString( );
     }
 
+    /// <summary>判断字符串非空且只由内容字符组成：用于区分写错内容字符与敲错选项</summary>
+    public static bool IsContentOnly(string value)
+    {
+        if (value.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (var ch in value)
+        {
+            if (!ValidChars.Contains(ch))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>解析 serve 传入的内容集字符串，非法字符忽略。</summary>
     public static DownloadContent FromNormalizedString(string? value)
     {
@@ -220,6 +239,12 @@ public static class ContentSelector
         {
             foreach (var ch in segment)
             {
+                // 一个选项 token 只能带一个值，多字符常写成 "s S" 或 "s,S"：分隔符跳过，不按无效字符报
+                if (char.IsWhiteSpace(ch) || ch is ',' or '，' or ';' or '；')
+                {
+                    continue;
+                }
+
                 var found = false;
                 foreach (var (Ch, Flag, Name) in Order)
                 {

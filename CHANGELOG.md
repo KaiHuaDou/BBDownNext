@@ -10,6 +10,11 @@
 
 ### 修复
 
+- **内容选项的多值写法**
+    - `--get` / `--with` / `--without` 的值允许带空格、逗号、分号，`-W "s S"`、`-W s,S` 与 `-W sS` 等价
+    - 未识别的值恰好全是内容字符时，报错后补一行连写或重复选项的写法
+- **配置文件里重复的数组选项丢值**
+    - 同一选项写多行（如两行 `-W`）时原先只保留第一个值并报「未识别的参数」；合并时改为每个值各带一次选项名
 - **serve 回调 WebHook 直连**
     - 回调 client 关闭系统代理，严格直连已校验的公网地址；原先经系统代理转发时，回调可达性受代理牵连，连接前对最终端点的私网校验拿到的是代理端点而失效
 - **serve 拒绝跨 localhost 端口的浏览器请求**
@@ -22,6 +27,9 @@
 - **目标框架 .NET 10 → .NET 11**
     - `global.json` 锁定 SDK 11.0.100，全部项目升至 net11.0 / net11.0-windows；Docker 构建镜像升至 `sdk:11.0.100-alpine3.24`，CI musl 镜像升至 `11.0-alpine-aot`
     - 测试中内联取 `RootElement` 的 `JsonDocument.Parse` 改为 `JsonElement.Parse`，SDK 11 分析器的 CA2026 清零
+- **依赖升级**
+    - Avalonia 12.1.4 → 12.2.0，Downloader 5.10.2 → 7.1.0，QRCoder 1.8.1 → 1.9.0，System.CommandLine 2.0.14 → 3.0.0
+    - Microsoft.Testing.Extensions.TrxReport 2.5.2 → 2.5.3，xunit.v3 4.0.2 → 4.0.3
 
 ## [v2.3.1]
 

@@ -40,7 +40,7 @@ public class WorkflowContextTests
     }
 
     [Fact]
-    public async Task ReadAllAsync_DeliversMessagesInOrder( )
+    public async Task Events_DeliversMessagesInOrder( )
     {
         var ctx = new ChannelWorkflowContext( );
         ctx.EnqueueMessage("a", DateTimeOffset.UnixEpoch);
@@ -48,7 +48,7 @@ public class WorkflowContextTests
         ctx.EnqueueMessage("c", DateTimeOffset.UnixEpoch);
 
         var texts = new List<string>( );
-        await foreach (var evt in ctx.ReadAllAsync(TestContext.Current.CancellationToken))
+        await foreach (var evt in ctx.Events.ReadAllAsync(TestContext.Current.CancellationToken))
         {
             if (evt is MessageEvent message)
             {

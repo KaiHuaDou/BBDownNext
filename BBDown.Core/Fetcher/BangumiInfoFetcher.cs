@@ -16,14 +16,14 @@ namespace BBDown.Core.Fetcher;
 public static class BangumiInfoFetcher
 {
     // ep 形式按 ep_id 拉单集并定位「当前选择第几集」；season 形式（md/ss/整季输入）按 season_id 拉整季正片
-    public static Task<VInfo> FetchAsync(Ep ep, AppConfig cfg, CancellationToken ct = default)
+    public static async Task<VInfo> FetchAsync(Ep ep, AppConfig cfg, CancellationToken ct = default)
     {
-        return FetchCoreAsync($"https://{cfg.EpHost}{BiliApi.SeasonPgcPath}?ep_id={ep.EpId}", ep.EpId.ToString( ), locate: true, cfg, ct);
+        return await FetchCoreAsync($"https://{cfg.EpHost}{BiliApi.SeasonPgcPath}?ep_id={ep.EpId}", ep.EpId.ToString( ), locate: true, cfg, ct);
     }
 
-    public static Task<VInfo> FetchAsync(Season season, AppConfig cfg, CancellationToken ct = default)
+    public static async Task<VInfo> FetchAsync(Season season, AppConfig cfg, CancellationToken ct = default)
     {
-        return FetchCoreAsync($"https://{cfg.EpHost}{BiliApi.SeasonPgcPath}?season_id={season.SeasonId}", "", locate: false, cfg, ct);
+        return await FetchCoreAsync($"https://{cfg.EpHost}{BiliApi.SeasonPgcPath}?season_id={season.SeasonId}", "", locate: false, cfg, ct);
     }
 
     // locate=true 为单集形式：目标 ep 可能不在主 episodes 而在 section（番外/花絮），需扫描定位

@@ -72,7 +72,7 @@ internal sealed partial class TaskSocketHub
 
     private static async Task ForwardEventsAsync(string scope, ChannelWorkflowContext ctx, ChannelWriter<EventFrame> writer, CancellationToken token)
     {
-        await foreach (var evt in ctx.ReadAllAsync(token))
+        await foreach (var evt in ctx.Events.ReadAllAsync(token))
         {
             await writer.WriteAsync(new EventFrame("event", TaskId: scope, Event: evt), token);
         }

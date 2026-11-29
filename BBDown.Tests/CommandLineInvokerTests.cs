@@ -69,6 +69,16 @@ public class CommandLineInvokerTests
         Assert.Equal(DownloadContent.Audio | DownloadContent.Cover, opt.Content);
     }
 
+    // 一个值里写多个字符时允许带分隔符，与连写等价
+    [Fact]
+    public async Task Without_SeparatedCharsInOneValue( )
+    {
+        var opt = await ParseAsync(SampleUrl, "-W", "s, S");
+        Assert.False(opt.Content.Has(DownloadContent.Subtitle));
+        Assert.False(opt.Content.Has(DownloadContent.AiSubtitle));
+        Assert.True(opt.Content.Has(DownloadContent.Audio));
+    }
+
     // ---- API 通道（--api）----
 
     [Fact]

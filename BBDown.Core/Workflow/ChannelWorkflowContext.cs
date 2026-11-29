@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Channels;
 
 namespace BBDown.Core.Workflow;
@@ -22,10 +20,7 @@ public sealed class ChannelWorkflowContext
     /// <summary>
     /// 读取可靠事件序列（消息 / 阶段边界 / 选项请求）；进度状态请读 <see cref="ProgressBus.Latest"/>
     /// </summary>
-    public IAsyncEnumerable<WorkflowEvent> ReadAllAsync(CancellationToken token)
-    {
-        return reliable.Reader.ReadAllAsync(token);
-    }
+    public ChannelReader<WorkflowEvent> Events => reliable.Reader;
 
     /// <summary>
     /// 把一条消息送进本任务的事件流。写满即降级丢弃：消息属低频事件，通道写满只发生在消费端停滞时

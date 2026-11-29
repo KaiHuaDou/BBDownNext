@@ -102,12 +102,12 @@ public static class VideoInfo
     // nav 探测（登录态与 wbi 密钥）进程内每份凭据仅执行一次；后续调用复用同一 Task，避免批量下载时每个 URL 重复打 nav 接口
     // 共享任务不捕获调用方令牌：抢到槽者的 ct 一旦取消或超时，其余并发任务会一直 await 一个已死任务，
     // 故取消只在 await 处生效；探测失败（wbi 为空）由调用方 InvalidateProbe 触发重试
-    private static Task<(AccountInfo Info, string Wbi)> EnsureAccountProbedAsync(AppConfig cfg, CancellationToken ct)
+    private static async Task<(AccountInfo Info, string Wbi)> EnsureAccountProbedAsync(AppConfig cfg, CancellationToken ct)
     {
         var probe = accountProbes.GetOrAdd(
             ProbeKey(cfg),
             _ => new Lazy<Task<(AccountInfo Info, string Wbi)>>(( ) => Account.ProbeAccountAsync(cfg, CancellationToken.None))).Value;
-        return probe.WaitAsync(ct);
+        return await probe.WaitAsync(ct);
     }
 
     // 仅当缓存中仍是当前探测任务时才清空：并发下他人可能已新建探测，无条件清空会误删其成果

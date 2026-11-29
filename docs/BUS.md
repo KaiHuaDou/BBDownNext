@@ -163,7 +163,7 @@ CLI 输入规范化映射（属 CLI 消费端职责）：`Trim` + 大小写归�
 
 ### 3.6 关联上下文
 
-- `ChannelWorkflowContext` 为可靠事件队列：`EnqueueMessage / EnqueueEvent / ReadAllAsync`（有界 1024，写满降级丢弃，不阻塞下载链路）。
+- `ChannelWorkflowContext` 为可靠事件队列：`EnqueueMessage / EnqueueEvent` 写入，`Events` 读出（有界 1024，写满降级丢弃，不阻塞下载链路）。
 - `DownloadPipeline.RunAsync / ComposeSink / WorkerDispatcher.RunAsync / SpaceDynamicDownload.RunAsync` 参数类型为 `ChannelWorkflowContext?`，null 表示 CLI 路径。
 - `BeforeRead / AfterRead` 由 `CliInteraction` 静态属性提供（供 ProgressBar / LiveProgress 注册钩子）。
 - `TaskStore.ReleaseContext` 调用 `AskBus.CancelPending(scope)`。

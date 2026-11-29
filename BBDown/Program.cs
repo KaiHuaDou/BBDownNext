@@ -125,6 +125,12 @@ internal sealed class Program
             Console.ForegroundColor = ConsoleColor.Red;
             Console.Error.WriteLine($"未识别的参数：{string.Join(" ", unmatched)}");
             Console.ResetColor( );
+            // 内容字符一次只能带一个值：-W s S 的第二个值会落到这里，报错后直接给出可用写法
+            if (unmatched.All(ContentSelector.IsContentOnly))
+            {
+                Console.Error.WriteLine("内容字符需连写（如 -g av、-W sS）或重复选项（如 -W s -W S）");
+            }
+
             Console.Error.WriteLine("请使用 BBDown --help 查看帮助");
             return 1;
         }

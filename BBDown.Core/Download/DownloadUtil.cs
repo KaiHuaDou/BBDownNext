@@ -43,9 +43,9 @@ public static class DownloadUtil
     }
 
     /// <summary>封面、弹幕这类一次性小文件：下完即走，不保留续传状态。</summary>
-    public static Task DownloadFileAsync(string url, string path, DownloadConfig config, CancellationToken ct = default)
+    public static async Task DownloadFileAsync(string url, string path, DownloadConfig config, CancellationToken ct = default)
     {
-        return DownloadAsync(url, path, config, resumable: false, ct: ct);
+        await DownloadAsync(url, path, config, resumable: false, ct: ct);
     }
 
     /// <summary>

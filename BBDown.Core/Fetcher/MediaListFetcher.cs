@@ -18,9 +18,9 @@ namespace BBDown.Core.Fetcher;
 /// </summary>
 public static class MediaListFetcher
 {
-    public static Task<VInfo> FetchAsync(MediaList list, AppConfig cfg, CancellationToken ct = default)
+    public static async Task<VInfo> FetchAsync(MediaList list, AppConfig cfg, CancellationToken ct = default)
     {
-        return FetchListAsync(list.BizId, 8, false, "合集", cfg, ct);
+        return await FetchListAsync(list.BizId, 8, false, "合集", cfg, ct);
     }
 
     // 合集 (type=8) 与系列 (type=5) 共用同一套 medialist 接口，仅 type 与排序方向不同

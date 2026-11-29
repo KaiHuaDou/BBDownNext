@@ -38,7 +38,7 @@ public class DownloadPipelineTests
     private static async Task<List<WorkflowEvent>> ReadEventsAsync(ChannelWorkflowContext ctx, int count, CancellationToken token)
     {
         var events = new List<WorkflowEvent>( );
-        await foreach (var evt in ctx.ReadAllAsync(token))
+        await foreach (var evt in ctx.Events.ReadAllAsync(token))
         {
             events.Add(evt);
             if (events.Count == count)

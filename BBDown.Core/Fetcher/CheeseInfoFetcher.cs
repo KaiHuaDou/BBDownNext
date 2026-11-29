@@ -15,14 +15,14 @@ namespace BBDown.Core.Fetcher;
 
 public static class CheeseInfoFetcher
 {
-    public static Task<VInfo> FetchAsync(CheeseEp ep, AppConfig cfg, CancellationToken ct = default)
+    public static async Task<VInfo> FetchAsync(CheeseEp ep, AppConfig cfg, CancellationToken ct = default)
     {
-        return FetchCoreAsync($"{BiliApi.SeasonPugv}?ep_id={ep.EpId}", ep.EpId.ToString( ), locate: true, cfg, ct);
+        return await FetchCoreAsync($"{BiliApi.SeasonPugv}?ep_id={ep.EpId}", ep.EpId.ToString( ), locate: true, cfg, ct);
     }
 
-    public static Task<VInfo> FetchAsync(CheeseSeason season, AppConfig cfg, CancellationToken ct = default)
+    public static async Task<VInfo> FetchAsync(CheeseSeason season, AppConfig cfg, CancellationToken ct = default)
     {
-        return FetchCoreAsync($"{BiliApi.SeasonPugv}?season_id={season.SeasonId}", "", locate: false, cfg, ct);
+        return await FetchCoreAsync($"{BiliApi.SeasonPugv}?season_id={season.SeasonId}", "", locate: false, cfg, ct);
     }
 
     // ep 形式返回整季分集并按 ep_id 定位「当前选择第几集」；season 形式（cheese/ss 输入）按 season_id 拉整季，无需定位
