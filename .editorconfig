@@ -1,4 +1,3 @@
-# 如果要从更高级别的目录继承 .editorconfig 设置，请删除以下行
 root = true
 
 [*]
@@ -50,7 +49,10 @@ dotnet_diagnostic.IDE1006.severity = none # 不再要求死板的命名规则
 dotnet_diagnostic.NU1701.severity = none # NuGet 的随机错误
 dotnet_diagnostic.NU1900.severity = none # NuGet 的随机错误
 dotnet_diagnostic.RCS1123.severity = none
+dotnet_diagnostic.RCS1262.severity = none
 dotnet_diagnostic.RCS1155.severity = none
+dotnet_diagnostic.RCS1192.severity = none
+dotnet_diagnostic.IDE0130.severity = none
 
 # 类型成员
 dotnet_hide_advanced_members = false
@@ -245,69 +247,53 @@ csharp_preserve_single_line_statements = true
 
 # 命名规则
 
-dotnet_naming_rule.interface_should_be_interface.severity = suggestion
-dotnet_naming_rule.interface_should_be_interface.symbols = interface
-dotnet_naming_rule.interface_should_be_interface.style = interface
+dotnet_naming_rule.interface_should_be_ipascalcase.severity = suggestion
+dotnet_naming_rule.interface_should_be_ipascalcase.symbols = interface
+dotnet_naming_rule.interface_should_be_ipascalcase.style = ipascalcase
 
-dotnet_naming_rule.types_should_be_bigstart.severity = suggestion
-dotnet_naming_rule.types_should_be_bigstart.symbols = types
-dotnet_naming_rule.types_should_be_bigstart.style = bigstart
+dotnet_naming_rule.types_should_be_pascalcase.severity = suggestion
+dotnet_naming_rule.types_should_be_pascalcase.symbols = types
+dotnet_naming_rule.types_should_be_pascalcase.style = pascalcase
 
-dotnet_naming_rule.non_field_members_should_be_bigstart.severity = suggestion
-dotnet_naming_rule.non_field_members_should_be_bigstart.symbols = non_field_members
-dotnet_naming_rule.non_field_members_should_be_bigstart.style = bigstart
+dotnet_naming_rule.non_field_members_should_be_pascalcase.severity = suggestion
+dotnet_naming_rule.non_field_members_should_be_pascalcase.symbols = non_field_members
+dotnet_naming_rule.non_field_members_should_be_pascalcase.style = pascalcase
 
-dotnet_naming_rule.static_field_should_be_bigstart.severity = suggestion
-dotnet_naming_rule.static_field_should_be_bigstart.symbols = static_field
-dotnet_naming_rule.static_field_should_be_bigstart.style = bigstart
-
-dotnet_naming_rule.private_or_internal_field_should_be_smallstart.severity = suggestion
-dotnet_naming_rule.private_or_internal_field_should_be_smallstart.symbols = private_or_internal_field
-dotnet_naming_rule.private_or_internal_field_should_be_smallstart.style = smallstart
-
-dotnet_naming_rule.public_or_protected_field_should_be_smallstart.severity = suggestion
-dotnet_naming_rule.public_or_protected_field_should_be_smallstart.symbols = public_or_protected_field
-dotnet_naming_rule.public_or_protected_field_should_be_smallstart.style = smallstart
+dotnet_naming_rule.const_should_be_all_upper.severity = silent
+dotnet_naming_rule.const_should_be_all_upper.symbols = const
+dotnet_naming_rule.const_should_be_all_upper.style = all_upper
 
 # 符号规范
 
 dotnet_naming_symbols.interface.applicable_kinds = interface
 dotnet_naming_symbols.interface.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
-dotnet_naming_symbols.interface.required_modifiers =
-
-dotnet_naming_symbols.public_or_protected_field.applicable_kinds = field
-dotnet_naming_symbols.public_or_protected_field.applicable_accessibilities = public, protected
-dotnet_naming_symbols.public_or_protected_field.required_modifiers =
-
-dotnet_naming_symbols.static_field.applicable_kinds = field
-dotnet_naming_symbols.static_field.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
-dotnet_naming_symbols.static_field.required_modifiers = static
-
-dotnet_naming_symbols.private_or_internal_field.applicable_kinds = field
-dotnet_naming_symbols.private_or_internal_field.applicable_accessibilities = internal, private, private_protected
-dotnet_naming_symbols.private_or_internal_field.required_modifiers =
+dotnet_naming_symbols.interface.required_modifiers = 
 
 dotnet_naming_symbols.types.applicable_kinds = class, struct, interface, enum
 dotnet_naming_symbols.types.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
-dotnet_naming_symbols.types.required_modifiers =
+dotnet_naming_symbols.types.required_modifiers = 
 
 dotnet_naming_symbols.non_field_members.applicable_kinds = property, event, method
 dotnet_naming_symbols.non_field_members.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
-dotnet_naming_symbols.non_field_members.required_modifiers =
+dotnet_naming_symbols.non_field_members.required_modifiers = 
+
+dotnet_naming_symbols.const.applicable_kinds = *
+dotnet_naming_symbols.const.applicable_accessibilities = *
+dotnet_naming_symbols.const.required_modifiers = const
 
 # 命名样式
 
-dotnet_naming_style.bigstart.required_prefix =
-dotnet_naming_style.bigstart.required_suffix =
-dotnet_naming_style.bigstart.word_separator =
-dotnet_naming_style.bigstart.capitalization = pascal_case
+dotnet_naming_style.pascalcase.required_prefix = 
+dotnet_naming_style.pascalcase.required_suffix = 
+dotnet_naming_style.pascalcase.word_separator = 
+dotnet_naming_style.pascalcase.capitalization = pascal_case
 
-dotnet_naming_style.interface.required_prefix = I
-dotnet_naming_style.interface.required_suffix =
-dotnet_naming_style.interface.word_separator =
-dotnet_naming_style.interface.capitalization = pascal_case
+dotnet_naming_style.ipascalcase.required_prefix = I
+dotnet_naming_style.ipascalcase.required_suffix = 
+dotnet_naming_style.ipascalcase.word_separator = 
+dotnet_naming_style.ipascalcase.capitalization = pascal_case
 
-dotnet_naming_style.smallstart.required_prefix =
-dotnet_naming_style.smallstart.required_suffix =
-dotnet_naming_style.smallstart.word_separator =
-dotnet_naming_style.smallstart.capitalization = camel_case
+dotnet_naming_style.all_upper.required_prefix = 
+dotnet_naming_style.all_upper.required_suffix = 
+dotnet_naming_style.all_upper.word_separator = _
+dotnet_naming_style.all_upper.capitalization = all_upper

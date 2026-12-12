@@ -48,7 +48,7 @@ public static partial class Login
         }
         finally
         {
-            DeleteQrCode(TempQrPath);
+            DeleteQrCode(QrPath);
         }
     }
 
@@ -73,7 +73,7 @@ public static partial class Login
         }
         finally
         {
-            DeleteQrCode(TempQrPath);
+            DeleteQrCode(QrPath);
         }
     }
 

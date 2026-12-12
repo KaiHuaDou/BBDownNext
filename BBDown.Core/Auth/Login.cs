@@ -107,7 +107,8 @@ public static partial class Login
         }
     }
 
-    private static readonly string TempQrPath = Path.Combine(Path.GetTempPath( ), "BBDown_qrcode.png");
+    // 进程工作目录即用户执行 login 时所在目录，日志给出绝对路径供直接打开
+    private static readonly string QrPath = Path.Combine(Environment.CurrentDirectory, "qrcode.png");
 
     /// <summary>生成二维码 PNG 字节，GUI 显示与 CLI 写入共用。</summary>
     public static byte[] GenerateQrPng(string url)
@@ -118,12 +119,21 @@ public static partial class Login
         return pngByteCode.GetGraphic(7);
     }
 
-    // CLI 展示：写临时 PNG + 打印 ASCII 二维码到控制台
+    // CLI 展示：PNG 写入进程工作目录，并向控制台打印 ASCII 二维码
+    // 图片写入失败（目录只读等）不阻断登录，只告警
     private static async Task ShowQrCodeCliAsync(string url)
     {
         Log("生成二维码...");
-        await File.WriteAllBytesAsync(TempQrPath, GenerateQrPng(url));
-        Log("生成二维码成功，请打开并扫描，或扫描打印的二维码。");
+        try
+        {
+            await File.WriteAllBytesAsync(QrPath, GenerateQrPng(url));
+            Log($"二维码图片已保存到 {QrPath}");
+        }
+        catch (Exception e)
+        {
+            LogWarn($"二维码图片写入失败，请扫描终端打印的二维码：{e.Message}");
+        }
+
         using QRCodeGenerator qrGenerator = new( );
         using var qrCodeData = qrGenerator.CreateQrCode(url, QRCodeGenerator.ECCLevel.Q);
         using var ascii = new AsciiQRCode(qrCodeData);

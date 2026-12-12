@@ -465,6 +465,8 @@ BBDown "BV1xx" -M "<publishDate:yyyy>/<publishDate:MMdd> <pageTitle>"
 | `--tv`  | 登录 TV 账号（默认登录 WEB 账号）  |
 | `--app` | 登录 APP 账号（默认登录 WEB 账号） |
 
+扫码登录的二维码图片写入 `login` 执行时所在目录的 `qrcode.png`，日志同时给出绝对路径；终端会打印一份二维码，登录结束（成功或过期）后删除图片。
+
 ### `login status`
 
 一次输出 WEB / TV / APP 三个通道，各自标明本地是否持有凭据、服务端是否确认登录、账号昵称与等级、凭据签发时间：
