@@ -61,8 +61,20 @@ public static class BBDownAria2c
 
         if (p.ExitCode != 0)
         {
-            throw new InvalidOperationException($"aria2c 下载失败（退出码 {p.ExitCode}）：{DescribeExitCode(p.ExitCode)}");
+            var message = $"aria2c 下载失败（退出码 {p.ExitCode}）：{DescribeExitCode(p.ExitCode)}";
+            // 传输类退出码归入远端失败，上层据此改回原始地址重试；文件类错误换地址也无济于事
+            if (IsTransportExitCode(p.ExitCode))
+            {
+                throw new DownloadTransportException(message);
+            }
+
+            throw new InvalidOperationException(message);
         }
+    }
+
+    private static bool IsTransportExitCode(int code)
+    {
+        return code is 2 or 3 or 4 or 6;
     }
 
     private static string DescribeExitCode(int code)
@@ -72,13 +84,23 @@ public static class BBDownAria2c
             1 => "未知错误",
             2 => "超时",
             3 => "资源未找到",
-            4 => "网络/连接问题（如 DNS 解析失败）",
-            5 => "aria2c 参数错误",
-            6 => "被服务器拒绝（如 HTTP 403）",
-            9 => "分块哈希校验失败",
-            14 => "校验和验证失败",
-            16 => "磁盘空间不足",
-            18 => "下载未完成",
+            4 => "连续未找到资源（达到 --max-file-not-found）",
+            5 => "下载速度过慢被中止",
+            6 => "网络问题",
+            7 => "存在未完成的下载",
+            8 => "服务器不支持续传",
+            9 => "磁盘空间不足",
+            10 => "分片长度与控制文件不一致",
+            13 => "文件已存在",
+            14 => "重命名文件失败",
+            15 => "无法打开已存在的文件",
+            16 => "无法创建或截断文件",
+            17 => "文件 I/O 错误",
+            18 => "无法创建目录",
+            19 => "名称解析失败",
+            22 => "HTTP 响应头异常",
+            23 => "重定向次数过多",
+            24 => "HTTP 授权失败",
             _ => "未知错误",
         };
     }

@@ -116,7 +116,7 @@ public static class PageAssets
         }
 
         LogDebug("获取字幕...");
-        var subtitleInfo = await SubUtil.GetSubtitlesAsync(p.Aid, p.Cid, p.EpId, p.Index, myOption.Api == ApiType.Intl, ctx.Fetch.Cfg, ct);
+        var subtitleInfo = await SubUtil.GetSubtitlesAsync(p.Aid, p.Cid, p.EpId, p.Index, myOption.Api == ApiType.Intl, ctx.Fetch.Cfg, session.PlayerSubtitles, ct);
         if (!myOption.Content.Has(DownloadContent.AiSubtitle) && subtitleInfo.Count != 0)
         {
             Log("跳过下载 AI 字幕");

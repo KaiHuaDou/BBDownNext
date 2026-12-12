@@ -8,6 +8,24 @@ namespace BBDown.Core.Tests;
 /// </summary>
 public class PlayUrlClientTests
 {
+    // 竖屏稿件在 TV 通道不带 is_proj 时接口只发 480P，UGC 请求必须带上
+    [Fact]
+    public void BuildTvQuery_UgcCarriesProjectionFlag( )
+    {
+        var req = new PlayUrlRequest(new ResourceId.Av(1), "1", "2", "", ApiType.Tv, "", AppConfig.Empty);
+
+        Assert.Contains("&is_proj=1&", PlayUrlClient.BuildTvQuery(req, "0"));
+    }
+
+    // 番剧无该参数的收益，保持请求不变
+    [Fact]
+    public void BuildTvQuery_BangumiOmitsProjectionFlag( )
+    {
+        var req = new PlayUrlRequest(new ResourceId.Ep(123), "1", "2", "123", ApiType.Tv, "", AppConfig.Empty);
+
+        Assert.DoesNotContain("is_proj", PlayUrlClient.BuildTvQuery(req, "0"));
+    }
+
     [Fact]
     public void BuildWebPageUrl_OfficialHost_KeepsOriginalForm( )
     {

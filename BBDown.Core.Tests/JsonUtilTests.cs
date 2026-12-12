@@ -124,6 +124,18 @@ public class JsonUtilTests
         Assert.Equal(expected, JsonUtil.ReadDurationSeconds(Parse(json)));
     }
 
+    // 62012 的 message 各端写法不一，统一换成可执行的提示
+    [Theory]
+    [InlineData("""{"code":62012,"message":"稿件仅UP主自己可见"}""")]
+    [InlineData("""{"code":62012,"message":""}""")]
+    [InlineData("""{"code":62012}""")]
+    public void ReadApiError_OnlyUploaderVisible_GivesActionableMessage(string json)
+    {
+        var (code, message) = JsonUtil.ReadApiError(Parse(json));
+        Assert.Equal(62012, code);
+        Assert.Equal("稿件仅 UP 主自己可见，需要登录 UP 主本人的账号", message);
+    }
+
     [Theory]
     [InlineData("""{"code":-403,"message":"访问权限不足"}""", -403, "访问权限不足")]
     [InlineData("""{"code":0}""", 0, "未知错误")]

@@ -41,11 +41,12 @@ public class DownloadTests
         Assert.True(PageDownload.ShouldRetry(new IOException( ), CancellationToken.None));
     }
 
-    // 载荷试看与充电试看同属权限状态，重试不改变结果
+    // 载荷试看、播放范围限制与充电试看同属权限状态，重试不改变结果
     [Fact]
     public void ShouldRetry_PreviewOnly_ReturnsFalse( )
     {
         Assert.False(PageDownload.ShouldRetry(new PreviewOnlyException("试看"), CancellationToken.None));
+        Assert.False(PageDownload.ShouldRetry(new PlayRestrictedException("区域限制"), CancellationToken.None));
     }
 
     [Theory]

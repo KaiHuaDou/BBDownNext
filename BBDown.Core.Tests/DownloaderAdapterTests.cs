@@ -30,4 +30,20 @@ public class DownloaderAdapterTests
     {
         Assert.False(DownloaderAdapter.IsDownloadSuccess(DownloadStatus.Running, true));
     }
+
+    // 媒体跳转只跟随 B 站域名：其余主机拒绝跟进，Cookie 不随之离开
+    [Theory]
+    [InlineData("upos-sz-mirrorcoso1.bilivideo.com", true)]
+    [InlineData("cn-bj-fx-01-01.bilivideo.com", true)]
+    [InlineData("upos-hz-mirrorakam.akamaized.net", true)]
+    [InlineData("i0.hdslb.com", true)]
+    [InlineData("api.bilibili.com", true)]
+    [InlineData("bilivideo.com", true)]
+    [InlineData("evil.example", false)]
+    [InlineData("bilivideo.com.evil.example", false)]
+    [InlineData("notbilivideo.com", false)]
+    public void IsMediaHost_OnlyTrustsBilibiliDomains(string host, bool expected)
+    {
+        Assert.Equal(expected, DownloaderAdapter.IsMediaHost(host));
+    }
 }

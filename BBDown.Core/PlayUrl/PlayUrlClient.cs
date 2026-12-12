@@ -114,7 +114,14 @@ internal static partial class PlayUrlClient
         }
 
         // TV 端点实测不提供 qn=100（智能修复），保持 4048 即可；强改 12240 无收益且可能触发风控
-        query.Append("&fnval=4048&fnver=0&fourk=1&mid=0&mobi_app=android_tv_yst");
+        query.Append("&fnval=4048&fnver=0&fourk=1");
+        // 竖屏稿件不带该参数时接口只发 480P（实测 1080×1920 与 2160×3840 均如此），番剧无收益
+        if (!req.IsBangumi)
+        {
+            query.Append("&is_proj=1");
+        }
+
+        query.Append("&mid=0&mobi_app=android_tv_yst");
         query.Append($"&object_id={Esc(req.Aid)}&platform=android&playurl_type=1&qn={qn}&ts={UnixTimestamp( )}");
         return $"{query}&sign={AppSign(query.ToString( ), BiliApi.TvAppSecret)}";
     }

@@ -151,6 +151,12 @@ public static class JsonUtil
             : 0;
     }
 
+    // 部分错误码的 message 各端写法不一，统一换成可执行的提示；新增条目加到表里即可
+    private static readonly Dictionary<int, string> ActionableApiMessages = new( )
+    {
+        [62012] = "稿件仅 UP 主自己可见，需要登录 UP 主本人的账号",
+    };
+
     // B 站接口统一的外层 code/message
     public static (int Code, string Message) ReadApiError(JsonElement root)
     {
@@ -164,6 +170,11 @@ public static class JsonUtil
                       && msgElem.ValueKind == JsonValueKind.String
             ? SanitizeServerText(msgElem.GetString( )!)
             : "未知错误";
+        if (ActionableApiMessages.TryGetValue(code, out var actionable))
+        {
+            message = actionable;
+        }
+
         return (code, message);
     }
 

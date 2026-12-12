@@ -68,7 +68,15 @@ public static partial class SubUtil
 
     #endregion
 
-    public static async Task<List<Subtitle>> GetSubtitlesAsync(string aid, string cid, string epId, int index, bool intl, AppConfig cfg, CancellationToken ct = default)
+    public static Task<List<Subtitle>> GetSubtitlesAsync(string aid, string cid, string epId, int index, bool intl, AppConfig cfg, CancellationToken ct = default)
+    {
+        return GetSubtitlesAsync(aid, cid, epId, index, intl, cfg, playerSubtitles: null, ct);
+    }
+
+    /// <summary>
+    /// <paramref name="playerSubtitles"/> 为播放器接口已解析出的字幕清单：null 表示未取到并改走其它接口，空列表表示接口明确没有字幕
+    /// </summary>
+    public static async Task<List<Subtitle>> GetSubtitlesAsync(string aid, string cid, string epId, int index, bool intl, AppConfig cfg, IReadOnlyList<PlayerSubtitleRef>? playerSubtitles, CancellationToken ct = default)
     {
         var pathPrefix = $"{aid}/{aid}.{cid}";
         var intlWebHost = cfg.EpHost == BiliApi.MainHost ? BiliApi.IntlWebHost : cfg.EpHost;
@@ -76,27 +84,37 @@ public static partial class SubUtil
         var accessKey = cfg.Token.Length != 0 ? $"&access_key={Uri.EscapeDataString(cfg.Token)}" : "";
 
         // 候选接口按优先级排列，第一个成功返回的结果生效
-        Func<Task<List<Subtitle>>>[] candidates = intl
-            ?
-            [
-                ( ) => FromJsonAsync($"https://{intlWebHost}{BiliApi.IntlSubtitleWebPath}?episode_id={Uri.EscapeDataString(epId)}",
-                    root => root.GetProperty("data").GetProperty("subtitles"), "lang_key", "url", pathPrefix, intl, cfg, ct),
-                ( ) => FromJsonAsync($"https://{intlAppHost}{BiliApi.IntlSeasonAppPath}?ep_id={Uri.EscapeDataString(epId)}&platform=android&s_locale=zh_SG{accessKey}",
-                    root => root.GetProperty("result").GetProperty("modules")[0].GetProperty("data").GetProperty("episodes")[index - 1].GetProperty("subtitles"),
-                    "key", "url", pathPrefix, intl, cfg, ct),
-            ]
-            : cfg.Cookie.Length == 0
-                // 未登录只有 APP 端能拿到字幕
-                ? [( ) => FromAppAsync(aid, cid, pathPrefix, cfg, ct)]
-                :
-                [
-                    // wbi 接口未签名会被服务端拒绝
-                    ( ) => FromJsonAsync($"{BiliApi.PlayerWbiV2}?{SignUtil.WbiSignNow($"aid={Uri.EscapeDataString(aid)}&cid={Uri.EscapeDataString(cid)}", cfg)}",
-                        root => root.GetProperty("data").GetProperty("subtitle").GetProperty("subtitles"), "lan", "subtitle_url", pathPrefix, intl, cfg, ct),
-                    ( ) => FromJsonAsync($"{BiliApi.View}?aid={Uri.EscapeDataString(aid)}&cid={Uri.EscapeDataString(cid)}",
-                        root => root.GetProperty("data").GetProperty("subtitle").GetProperty("list"), "lan", "subtitle_url", pathPrefix, intl, cfg, ct),
-                    ( ) => FromAppAsync(aid, cid, pathPrefix, cfg, ct),
-                ];
+        var candidates = new List<Func<Task<List<Subtitle>>>>( );
+        if (intl)
+        {
+            candidates.Add(( ) => FromJsonAsync($"https://{intlWebHost}{BiliApi.IntlSubtitleWebPath}?episode_id={Uri.EscapeDataString(epId)}",
+                root => root.GetProperty("data").GetProperty("subtitles"), "lang_key", "url", pathPrefix, intl, cfg, ct));
+            candidates.Add(( ) => FromJsonAsync($"https://{intlAppHost}{BiliApi.IntlSeasonAppPath}?ep_id={Uri.EscapeDataString(epId)}&platform=android&s_locale=zh_SG{accessKey}",
+                root => root.GetProperty("result").GetProperty("modules")[0].GetProperty("data").GetProperty("episodes")[index - 1].GetProperty("subtitles"),
+                "key", "url", pathPrefix, intl, cfg, ct));
+        }
+        else if (cfg.Cookie.Length == 0)
+        {
+            // 未登录只有 APP 端能拿到字幕
+            candidates.Add(( ) => FromAppAsync(aid, cid, pathPrefix, cfg, ct));
+        }
+        else if (playerSubtitles is not null)
+        {
+            // 播放器接口已给清单：空即没有字幕，跳过其余接口；非空直接映射成本地路径
+            if (playerSubtitles.Count != 0)
+            {
+                candidates.Add(( ) => Task.FromResult(MapPlayerSubtitles(playerSubtitles, pathPrefix)));
+            }
+        }
+        else
+        {
+            // 播放器接口没给清单：按原优先级重取，wbi 接口未签名会被服务端拒绝
+            candidates.Add(( ) => FromJsonAsync($"{BiliApi.PlayerWbiV2}?{SignUtil.WbiSignNow($"aid={Uri.EscapeDataString(aid)}&cid={Uri.EscapeDataString(cid)}", cfg)}",
+                root => root.GetProperty("data").GetProperty("subtitle").GetProperty("subtitles"), "lan", "subtitle_url", pathPrefix, intl, cfg, ct));
+            candidates.Add(( ) => FromJsonAsync($"{BiliApi.View}?aid={Uri.EscapeDataString(aid)}&cid={Uri.EscapeDataString(cid)}",
+                root => root.GetProperty("data").GetProperty("subtitle").GetProperty("list"), "lan", "subtitle_url", pathPrefix, intl, cfg, ct));
+            candidates.Add(( ) => FromAppAsync(aid, cid, pathPrefix, cfg, ct));
+        }
 
         foreach (var candidate in candidates)
         {
@@ -114,6 +132,17 @@ public static partial class SubUtil
         }
 
         return [];
+    }
+
+    // 播放器接口的清单只有语言与地址，路径命名仍由本类决定
+    private static List<Subtitle> MapPlayerSubtitles(IReadOnlyList<PlayerSubtitleRef> subtitles, string pathPrefix)
+    {
+        return [.. subtitles.Select(item =>
+        {
+            var lan = FileNameUtil.GetValidFileName(item.Lan);
+            var url = item.Url.Replace("\\\\/", "/");
+            return new Subtitle { Lan = lan, Url = url, Path = $"{pathPrefix}.{lan}.srt" };
+        })];
     }
 
     private static async Task<List<Subtitle>> FromJsonAsync(string api, Func<JsonElement, JsonElement> locate, string lanKey, string urlKey, string pathPrefix, bool intl, AppConfig cfg, CancellationToken ct)

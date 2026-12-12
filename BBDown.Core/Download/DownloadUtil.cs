@@ -1,8 +1,6 @@
 using System;
 using System.IO;
-using System.Net;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -17,6 +15,9 @@ public static class DownloadUtil
 {
     // CMCC 的 CDN 节点不支持 Range/多线程分片，强行并发会整体失败，故对其强制单线程
     private const string CmccCdnMarker = "-cmcc-";
+
+    // 旁车文件后缀：记录该轨文件对应的选择，用于识别同名旧轨是否属于本次选择
+    private const string IdentitySuffix = ".track";
 
     // 目标文件与 aria2c 控制文件的四种组合：只有成品可跳过，其余都要重新下载或交给 aria2c 续传
     internal enum TrackState
@@ -51,9 +52,10 @@ public static class DownloadUtil
     /// <summary>
     /// 唯一的下载入口。数据经 downloader 落到 &lt;path&gt;.download，完成后自动改名为正式文件
     /// 失败或取消时 .download 保留（内嵌续传元数据），下次重跑接着下
-    /// <paramref name="fallbackUrl"/> 为 host 替换前的原始直链，替换后的地址 404 时改回该地址下载
+    /// <paramref name="fallbackUrl"/> 为 host 替换前的原始直链：替换后的服务器下载失败时改回该地址重试一次
+    /// <paramref name="identity"/> 为本次选择的轨道标识，写入旁车文件；与旧旁车不一致时丢弃旧文件重下
     /// </summary>
-    public static async Task DownloadAsync(string url, string path, DownloadConfig config, string? fallbackUrl = null, bool resumable = true, CancellationToken ct = default)
+    public static async Task DownloadAsync(string url, string path, DownloadConfig config, string? fallbackUrl = null, bool resumable = true, TrackIdentity? identity = null, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(url))
         {
@@ -65,8 +67,25 @@ public static class DownloadUtil
             url = ReplaceUrl(url);
         }
 
-        url = await ResolveReplacedUrlAsync(url, fallbackUrl, config, ct);
+        DiscardSelectionMismatch(path, identity);
 
+        try
+        {
+            await DownloadCoreAsync(url, path, config, resumable, identity, ct);
+        }
+        catch (Exception ex) when (ShouldFallbackToOriginalHost(url, fallbackUrl, config, ex, ct))
+        {
+            var original = config.NoForceHttp ? fallbackUrl! : ReplaceUrl(fallbackUrl!);
+            LogWarn($"替换后的下载地址失败（{DescribeFailure(ex)}），改用原始地址重新下载……");
+            // 已替换地址可能留下半截文件；续传元数据也按旧地址写入，一并丢弃后从原始地址重新开始
+            SafeDelete(path);
+            DeleteResumeArtifacts(path);
+            await DownloadCoreAsync(original, path, config, resumable, identity, ct);
+        }
+    }
+
+    private static async Task DownloadCoreAsync(string url, string path, DownloadConfig config, bool resumable, TrackIdentity? identity, CancellationToken ct)
+    {
         LogDebug("Start downloading: {0}", url);
 
         var destDir = Path.GetDirectoryName(path)!;
@@ -114,6 +133,7 @@ public static class DownloadUtil
                 throw new InvalidOperationException("aria2c 退出码为 0 但目标文件未产出");
             }
 
+            WriteIdentity(path, identity);
             return;
         }
 
@@ -135,6 +155,7 @@ public static class DownloadUtil
 
         // AriaPartial 只有控制文件、没有成品：普通下载照常写入，残留的控制文件不影响结果
         await DownloaderAdapter.RunAsync(url, path, config, singleThread, resumable, ct);
+        WriteIdentity(path, identity);
     }
 
     // 删除目标文件及其 downloader 临时文件（混流成功等场景的清理）
@@ -142,6 +163,7 @@ public static class DownloadUtil
     {
         SafeDelete(path);
         SafeDelete(path + ".download");
+        SafeDelete(path + IdentitySuffix);
     }
 
     // 成品已完整时，其他下载模式在同目标名下遗留的续传文件不再有用，跳过路径顺带回收
@@ -152,56 +174,103 @@ public static class DownloadUtil
         SafeDelete(path + ".aria2");
     }
 
-    // 替换后的直链可能不被备用 CDN 承载（实测大会员影片的 APP 接口流在备用 host 整片 404）
-    // 且重试沿用同一地址、永不恢复：探测命中 404 且 host 确经替换时改回原始直链
-    private static async Task<string> ResolveReplacedUrlAsync(string url, string? fallbackUrl, DownloadConfig config, CancellationToken ct)
+    // 轨文件名不含选择标识，换画质或换音轨后旧文件会被「长度非 0 即成品」误判复用。
+    // 下载成功时把本次选择写进旁车，读到不同选择就整组丢弃
+    private static void DiscardSelectionMismatch(string path, TrackIdentity? identity)
     {
-        if (string.IsNullOrEmpty(fallbackUrl))
+        if (identity is not { Tag.Length: > 0 })
         {
-            return url;
+            return;
+        }
+
+        var selected = identity.Value.Tag;
+        var marker = path + IdentitySuffix;
+        if (!File.Exists(marker))
+        {
+            // 无标识的旧文件无法确认属于本次选择：有内容就丢弃，宁可多下一次也不混出旧轨
+            if (File.Exists(path))
+            {
+                LogWarn("已存在的轨文件没有选择标识，重新下载");
+                SafeDelete(path);
+                DeleteResumeArtifacts(path);
+            }
+
+            return;
+        }
+
+        string recorded;
+        try
+        {
+            recorded = File.ReadAllText(marker).Trim( );
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogDebug("读取轨文件标识失败：{0}", ex.Message);
+            return;
+        }
+
+        if (recorded.Length == 0 || string.Equals(recorded, selected, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        LogWarn("已存在的轨文件与当前选择不符，重新下载");
+        SafeDelete(path);
+        DeleteResumeArtifacts(path);
+        SafeDelete(marker);
+    }
+
+    // 标识写失败不影响已下载的产物，只少一层陈旧轨识别
+    private static void WriteIdentity(string path, TrackIdentity? identity)
+    {
+        if (identity is not { Tag.Length: > 0 } || !File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            File.WriteAllText(path + IdentitySuffix, identity.Value.Tag);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogDebug("写入轨文件标识失败：{0}", ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// 远端失败才换地址重试：本地 IO 失败（磁盘满等）与用户取消换地址无济于事
+    /// </summary>
+    internal static bool IsRemoteFailure(Exception ex)
+    {
+        return ex is HttpRequestException or TaskCanceledException or DownloadTransportException;
+    }
+
+    // 回退条件：地址确经替换（前后主机不同），且失败属于该服务器不行。
+    // 备用镜像覆盖不全（旧稿件与大会员影片整片 404）、跳转到不受信任的 PCDN 主机、镜像下线或超时都会走到这里
+    private static bool ShouldFallbackToOriginalHost(string url, string? fallbackUrl, DownloadConfig config, Exception ex, CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested || string.IsNullOrEmpty(fallbackUrl) || !IsRemoteFailure(ex))
+        {
+            return false;
         }
 
         var original = config.NoForceHttp ? fallbackUrl : ReplaceUrl(fallbackUrl);
-        if (HostOf(url) == HostOf(original) || !await IsNotFoundAsync(url, config.Cookie, ct))
-        {
-            return url;
-        }
+        var host = HostOf(url);
+        var originalHost = HostOf(original);
+        return host.Length != 0 && originalHost.Length != 0
+            && !string.Equals(host, originalHost, StringComparison.OrdinalIgnoreCase);
+    }
 
-        LogWarn("替换后的下载地址返回 404，改用原始地址下载");
-        return original;
+    // 日志用失败描述：有 HTTP 状态码时给数字码，否则给异常类型
+    private static string DescribeFailure(Exception ex)
+    {
+        return ex is HttpRequestException { StatusCode: { } status } ? ((int) status).ToString( ) : ex.GetType( ).Name;
     }
 
     private static string HostOf(string url)
     {
         return Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.Host : "";
-    }
-
-    // 对直链发 Range 0-0 的轻量探测：CDN 对不存在的对象与 Range 无关地返回 404
-    // 探测自身的网络异常不影响本次下载，按未命中处理；请求头与真实下载一致，避免被 CDN 区别对待
-    private static async Task<bool> IsNotFoundAsync(string url, string cookie, CancellationToken ct)
-    {
-        try
-        {
-            using var socketHandler = new SocketsHttpHandler
-            {
-                SslOptions = { RemoteCertificateValidationCallback = (_, _, _, sslPolicyErrors) => HTTPUtil.IsTlsAcceptable(sslPolicyErrors) },
-            };
-            using var handler = new DownloadHeaderHandler(socketHandler, cookie);
-            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Range = new RangeHeaderValue(0, 0);
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-            return response.StatusCode == HttpStatusCode.NotFound;
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            LogDebug("下载地址探测失败：{0}", ex.Message);
-            return false;
-        }
     }
 
     /// <summary>

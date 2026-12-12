@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,108 +11,12 @@ using BBDown.Core.Entity;
 using BBDown.Core.Util;
 
 using static BBDown.Core.Logger;
-using static BBDown.Core.Util.HTTPUtil;
 using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Mux;
 
-/// <summary>
-/// x/player/wbi/v2 的解析结果：章节点，以及充电专属稿件标记
-/// </summary>
-public readonly record struct PlayerV2Info(List<ViewPoint> Points, bool UpowerExclusive, string UpowerTitle)
-{
-    public static PlayerV2Info Empty => new([], false, "");
-}
-
-/// <summary>
-/// 视频章节信息：抓取分 P 章节点，并生成 FFmpeg / MP4Box 混流用的 metadata 文本
-/// 另含 FFmpeg 杜比视界支持探测
-/// </summary>
 public static partial class ChapterMeta
 {
-    /// <summary>
-    /// 获取播放器信息（章节点 + 充电专属标记）
-    /// </summary>
-    public static async Task<PlayerV2Info> FetchPlayerV2Async(string cid, string aid, Core.AppConfig cfg, CancellationToken ct = default)
-    {
-        try
-        {
-            var api = $"{BiliApi.PlayerWbiV2}?{SignUtil.WbiSignNow($"aid={aid}&cid={cid}", cfg)}";
-            return ParsePlayerV2(await GetWebSourceAsync(api, cfg, ct: ct));
-        }
-        catch (Exception ex)
-        {
-            LogDebug("解析播放器信息失败：{0}", ex.Message);
-            return PlayerV2Info.Empty;
-        }
-    }
-
-    internal static PlayerV2Info ParsePlayerV2(string json)
-    {
-        using var infoJson = JsonDocument.Parse(json);
-        if (!infoJson.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
-        {
-            return PlayerV2Info.Empty;
-        }
-
-        List<ViewPoint> points = [];
-        if (data.TryGetProperty("view_points", out var vPoint) && vPoint.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var point in vPoint.EnumerateArray( ))
-            {
-                // from/to 逐字段取值：任一字段异常就整段抛出，会被上层吞成 Empty，
-                // Empty 的 is_upower_exclusive=false 会让充电试看片段被当成完整视频并写入归档。
-                // 数字与数字串都接受（接口两种形式都出现过），其余一律跳过该章节
-                if (point.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.String
-                    && TryReadSeconds(point, "from", out var start)
-                    && TryReadSeconds(point, "to", out var end))
-                {
-                    points.Add(new ViewPoint( )
-                    {
-                        Title = content.GetString( )!,
-                        Start = start,
-                        End = end
-                    });
-                }
-                else
-                {
-                    LogDebug("章节字段缺失或类型异常，跳过该章节");
-                }
-            }
-        }
-
-        var exclusive = data.TryGetProperty("is_upower_exclusive", out var ex) && ex.ValueKind == JsonValueKind.True;
-        var title = "";
-        if (data.TryGetProperty("elec_high_level", out var elec) && elec.ValueKind == JsonValueKind.Object
-            && elec.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String)
-        {
-            title = t.GetString( ) ?? "";
-        }
-
-        return new PlayerV2Info(points, exclusive, title);
-    }
-
-    /// <summary>
-    /// 生成 metadata 文件，用于 FFmpeg 混流章节信息
-    /// </summary>
-    // from/to 取整秒：接口可能下发 JSON 数字或数字串（两者都出现过），两者都接受；
-    // 其余一律判失败，由调用方跳过该章节而不是抛异常
-    private static bool TryReadSeconds(JsonElement point, string name, out int seconds)
-    {
-        seconds = 0;
-        if (!point.TryGetProperty(name, out var value))
-        {
-            return false;
-        }
-
-        return value.ValueKind switch
-        {
-            JsonValueKind.Number => value.TryGetInt32(out seconds),
-            JsonValueKind.String => int.TryParse(value.GetString( ), NumberStyles.Integer, CultureInfo.InvariantCulture, out seconds),
-            _ => false,
-        };
-    }
-
     public static string GetFFmpegMetaString(List<ViewPoint> points)
     {
         StringBuilder sb = new( );

@@ -33,8 +33,13 @@ public class ResumeDownloadTests
         // 服务器忽略 Range（200 整段），逼出不支持 Range 的路径
         public bool RangeReturns206 { get; init; } = true;
         public HttpStatusCode? FailureStatus { get; init; }
+        // 指定主机按 FailureStatus 拒绝；RedirectToUntrusted 打开时改为跳转到站外主机
+        public string? FailingHost { get; init; }
+        public bool RedirectToUntrusted { get; init; }
+        // 只接受闭区间 Range：无 Range 或开放区间一律 403，模拟只认闭区间的海外源
+        public bool RequireClosedRange { get; init; }
 
-        public List<(string? Range, string? UserAgent, string? Referer, string? Cookie)> Requests { get; } = [];
+        public List<(string Host, string? Range, string? UserAgent, string? Referer, string? Cookie)> Requests { get; } = [];
 
         private async Task<HttpResponseMessage> Full( )
         {
@@ -62,16 +67,37 @@ public class ResumeDownloadTests
             lock (gate)
             {
                 Requests.Add((
+                    request.RequestUri!.Host,
                     request.Headers.Range?.ToString( ),
                     request.Headers.TryGetValues("User-Agent", out var ua) ? ua.FirstOrDefault( ) : null,
                     request.Headers.TryGetValues("Referer", out var referer) ? referer.FirstOrDefault( ) : null,
                     request.Headers.TryGetValues("Cookie", out var cookie) ? cookie.FirstOrDefault( ) : null));
             }
 
+            if (FailingHost is not null && FailingHost.Equals(request.RequestUri!.Host, StringComparison.OrdinalIgnoreCase))
+            {
+                await Delay( );
+                if (RedirectToUntrusted)
+                {
+                    var redirect = new HttpResponseMessage(HttpStatusCode.Found);
+                    redirect.Headers.Location = new Uri("https://evil.example/x.m4s");
+                    return redirect;
+                }
+
+                return new HttpResponseMessage(FailureStatus ?? HttpStatusCode.Forbidden);
+            }
+
             if (FailureStatus is { } status)
             {
                 await Delay( );
                 return new HttpResponseMessage(status);
+            }
+
+            if (RequireClosedRange
+                && (request.Headers.Range is null || request.Headers.Range.Ranges.Any(range => range.From is null || range.To is null)))
+            {
+                await Delay( );
+                return new HttpResponseMessage(HttpStatusCode.Forbidden);
             }
 
             // 探测或服务器不支持 Range → 回 200 整段
@@ -336,6 +362,130 @@ public class ResumeDownloadTests
 
             Assert.True(handler.PeakConcurrent <= 1, $"并发峰值 {handler.PeakConcurrent} 超过 1");
             Assert.True(File.ReadAllBytes(dest).SequenceEqual(data));
+        }
+    }
+
+    // 替换后的主机拒绝该流（403）：改回原始地址重试一次并成功
+    [Fact]
+    public async Task Download_ReplacedHostForbidden_FallsBackToOriginal( )
+    {
+        using var dir = new TempDir( );
+        {
+            var data = Enumerable.Range(0, 400).Select(i => (byte) (i % 251)).ToArray( );
+            var dest = Path.Combine(dir.FullPath, "video.mp4");
+
+            using var handler = new ServingHandler { Data = data, FailingHost = "upos-sz-mirrorcoso1.bilivideo.com" };
+            await WithDownloadStub(handler, ( ) => DownloadUtil.DownloadAsync(
+                "https://upos-sz-mirrorcoso1.bilivideo.com/x.m4s", dest, new DownloadConfig( ),
+                fallbackUrl: "https://cn-bj.bilivideo.com/x.m4s", ct: CancellationToken.None));
+
+            Assert.True(File.ReadAllBytes(dest).SequenceEqual(data));
+            Assert.Contains(handler.Requests, r => r.Host == "cn-bj.bilivideo.com");
+        }
+    }
+
+    // 替换后的主机跳转到站外主机：拒绝跟随，按远端失败回退原始地址
+    [Fact]
+    public async Task Download_ReplacedHostRedirectsUntrusted_FallsBackToOriginal( )
+    {
+        using var dir = new TempDir( );
+        {
+            var data = Enumerable.Range(0, 300).Select(i => (byte) (i % 251)).ToArray( );
+            var dest = Path.Combine(dir.FullPath, "video.mp4");
+
+            using var handler = new ServingHandler
+            {
+                Data = data,
+                FailingHost = "upos-sz-mirrorhw.bilivideo.com",
+                RedirectToUntrusted = true,
+            };
+            await WithDownloadStub(handler, ( ) => DownloadUtil.DownloadAsync(
+                "https://upos-sz-mirrorhw.bilivideo.com/x.m4s", dest, new DownloadConfig( ),
+                fallbackUrl: "https://cn-bj.bilivideo.com/x.m4s", ct: CancellationToken.None));
+
+            Assert.True(File.ReadAllBytes(dest).SequenceEqual(data));
+            Assert.DoesNotContain(handler.Requests, r => r.Host == "evil.example");
+            Assert.Contains(handler.Requests, r => r.Host == "cn-bj.bilivideo.com");
+        }
+    }
+
+    // 原始地址与替换后地址同主机：不重复下载，异常按原路径上抛
+    [Fact]
+    public async Task Download_SameHostFailure_ThrowsWithoutRetry( )
+    {
+        using var dir = new TempDir( );
+        {
+            var dest = Path.Combine(dir.FullPath, "video.mp4");
+            using var handler = new ServingHandler { FailureStatus = HttpStatusCode.Forbidden };
+            await Assert.ThrowsAsync<HttpRequestException>(( ) =>
+                WithDownloadStub(handler, ( ) => DownloadUtil.DownloadAsync(
+                    "https://upos-sz-mirrorcoso1.bilivideo.com/x.m4s", dest, new DownloadConfig( ),
+                    fallbackUrl: "https://upos-sz-mirrorcoso1.bilivideo.com/x.m4s", ct: CancellationToken.None)));
+
+            // 库自身会把带 Range 的探测退回无 Range 的整段请求，两次都落在同一主机
+            Assert.All(handler.Requests, r => Assert.Equal("upos-sz-mirrorcoso1.bilivideo.com", r.Host));
+        }
+    }
+
+    // 只认闭区间的源：单线程下载也必须发闭区间，否则 403
+    [Fact]
+    public async Task Download_SingleThread_SendsClosedRanges( )
+    {
+        using var dir = new TempDir( );
+        {
+            var data = Enumerable.Range(0, 900).Select(i => (byte) (i % 251)).ToArray( );
+            var dest = Path.Combine(dir.FullPath, "video.mp4");
+
+            using var handler = new ServingHandler { Data = data, RequireClosedRange = true };
+            await WithDownloadStub(handler, ( ) => DownloadUtil.DownloadAsync(
+                "https://upos-hz-mirrorakam.akamaized.net/x.m4s", dest, new DownloadConfig { SingleThread = true },
+                ct: CancellationToken.None));
+
+            Assert.True(File.ReadAllBytes(dest).SequenceEqual(data));
+            Assert.All(handler.Requests, r => Assert.Matches(@"bytes=\d+-\d+$", r.Range!));
+        }
+    }
+
+    // 旁车选择标识与本次选择不一致：旧轨整组丢弃重下
+    [Fact]
+    public async Task Download_SelectionChanged_RedownloadsStaleTrack( )
+    {
+        using var dir = new TempDir( );
+        {
+            var data = Enumerable.Range(0, 200).Select(i => (byte) (i % 251)).ToArray( );
+            var dest = Path.Combine(dir.FullPath, "video.mp4");
+            File.WriteAllBytes(dest, new byte[data.Length]);
+            File.WriteAllText(dest + ".track", "v|80|1080P|HEVC|1920x1080");
+
+            using var handler = new ServingHandler { Data = data };
+            await WithDownloadStub(handler, ( ) => DownloadUtil.DownloadAsync(
+                "https://upos-sz.bilivideo.com/x.m4s", dest, new DownloadConfig( ), identity: new TrackIdentity("v|64|720P|AVC|1280x720"),
+                ct: CancellationToken.None));
+
+            Assert.NotEmpty(handler.Requests);
+            Assert.True(File.ReadAllBytes(dest).SequenceEqual(data));
+            Assert.Equal("v|64|720P|AVC|1280x720", File.ReadAllText(dest + ".track"));
+        }
+    }
+
+    // 旁车选择标识一致：按成品跳过，不发请求
+    [Fact]
+    public async Task Download_SelectionUnchanged_Skips( )
+    {
+        using var dir = new TempDir( );
+        {
+            var data = new byte[] { 1, 2, 3, 4 };
+            var dest = Path.Combine(dir.FullPath, "video.mp4");
+            File.WriteAllBytes(dest, data);
+            File.WriteAllText(dest + ".track", "v|80|1080P|HEVC|1920x1080");
+
+            using var handler = new ServingHandler { Data = [9, 9, 9] };
+            await WithDownloadStub(handler, ( ) => DownloadUtil.DownloadAsync(
+                "https://upos-sz.bilivideo.com/x.m4s", dest, new DownloadConfig( ), identity: new TrackIdentity("v|80|1080P|HEVC|1920x1080"),
+                ct: CancellationToken.None));
+
+            Assert.Empty(handler.Requests);
+            Assert.Equal(data, File.ReadAllBytes(dest));
         }
     }
 

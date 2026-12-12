@@ -39,6 +39,9 @@ public static class DownloaderAdapter
     // 分片大小下限：文件过小时自动降分片数，避免单片只剩几 KB 徒增请求开销
     private const long MinimumChunkSize = 8 * 1024 * 1024;
 
+    // 单线程下载的最小分片数：单片时库不发 Range，部分源只认闭区间
+    private const int SingleThreadChunkCount = 2;
+
     // 可替换：测试经 InternalsVisibleTo 注入带 stub handler 的实例
     internal static Func<string, HttpClient> HttpClientFactory { get; set; } = BuildHttpClient;
 
@@ -50,7 +53,9 @@ public static class DownloaderAdapter
         var client = HttpClientFactory(config.Cookie);
         var options = new DownloadConfiguration
         {
-            ChunkCount = singleThread ? 1 : config.ParallelCount * ChunksPerConnection,
+            // 单片（ChunkCount=1）时库发不带 Range 的整文件请求，海外源 akamaized.net 只接受闭区间并回 403；
+            // 单线程改为两片顺序下载（ParallelCount=1），每片都带闭区间 Range
+            ChunkCount = singleThread ? SingleThreadChunkCount : config.ParallelCount * ChunksPerConnection,
             ParallelCount = singleThread ? 1 : config.ParallelCount,
             ParallelDownload = !singleThread,
             BufferBlockSize = BufferBlockSizeBytes,
@@ -59,6 +64,8 @@ public static class DownloaderAdapter
             MaximumMemoryBufferBytes = MaxMemoryBufferBytes,
             MinimumChunkSize = MinimumChunkSize,
             EnableAutoResumeDownload = resumable,
+            // 跳转由 DownloadHeaderHandler 逐跳校验，库自身的自动跟随保持关闭
+            RequestConfiguration = new Downloader.RequestConfiguration { AllowAutoRedirect = false },
             // 目标文件已由调用方判定不存在，此处再判断：存在即跳过而非删除重下
             FileExistPolicy = FileExistPolicy.IgnoreDownload,
             // 自定义工厂下 downloader 不接管请求头与生命周期，客户端由本层管理
@@ -91,6 +98,13 @@ public static class DownloaderAdapter
             }
 
             ct.ThrowIfCancellationRequested( );
+            // 库把传输中的取消（含 HttpClient 超时）报成 Stopped 而不带失败状态：带取消类异常时按远端失败上抛，
+            // 交调用方决定是否换地址重试；其余 Stopped 是本地前置条件（目标已存在等），保持原有失败处理
+            if (package.Status == DownloadStatus.Stopped && error is OperationCanceledException)
+            {
+                throw new DownloadTransportException("下载中断（连接超时或被对端关闭）", error);
+            }
+
             throw new IOException("下载未完成");
         }
         finally
@@ -110,36 +124,105 @@ public static class DownloaderAdapter
 
     // 下载客户端：请求头与 AddDownloadHeaders 一致（UA / Referer 按平台 / Cookie）
     // 关闭自动解压以免媒体流被当压缩内容处理；TLS 校验可由环境变量关闭
+    // 重定向由 DownloadHeaderHandler 手动跟随并校验目标主机：系统自动跟随会把 Cookie 一并送往跳转目标
     private static HttpClient BuildHttpClient(string cookie)
     {
         var handler = new SocketsHttpHandler
         {
-            AllowAutoRedirect = true,
+            AllowAutoRedirect = false,
             AutomaticDecompression = DecompressionMethods.None,
             ConnectTimeout = TimeSpan.FromSeconds(30),
             SslOptions = { RemoteCertificateValidationCallback = (_, _, _, sslPolicyErrors) => HTTPUtil.IsTlsAcceptable(sslPolicyErrors) },
         };
         return new HttpClient(new DownloadHeaderHandler(handler, cookie)) { Timeout = Timeout.InfiniteTimeSpan };
     }
+
+    // 媒体域名白名单：跳转只在这几个域内跟随，Cookie 也只随这些主机发送
+    private static readonly string[] MediaHostSuffixes =
+    [
+        "bilivideo.com", "bilivideo.cn", "bilibili.com", "akamaized.net", "hdslb.com",
+    ];
+
+    internal static bool IsMediaHost(string host)
+    {
+        foreach (var suffix in MediaHostSuffixes)
+        {
+            if (host.Equals(suffix, StringComparison.OrdinalIgnoreCase)
+                || host.EndsWith("." + suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
 
 // 按请求 URL 平台分支加下载头（与 AddDownloadHeaders 一致）：android 平台地址带 Referer 会被拒
+// 跳转在内部逐跳处理：目标不在媒体域名白名单内即拒绝跟随，异常交下载层的宿主替换回退
 internal sealed class DownloadHeaderHandler(HttpMessageHandler inner, string cookie) : DelegatingHandler(inner)
 {
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    private const int MaxRedirects = 5;
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var current = request;
+        HttpRequestMessage? created = null;
+        try
+        {
+            for (var hop = 0; ; hop++)
+            {
+                ApplyHeaders(current);
+                var response = await base.SendAsync(current, cancellationToken).ConfigureAwait(false);
+                var location = response.Headers.Location;
+                if (location is null || hop >= MaxRedirects)
+                {
+                    return response;
+                }
+
+                var target = new Uri(current.RequestUri!, location);
+                var status = response.StatusCode;
+                response.Dispose( );
+                if (!DownloaderAdapter.IsMediaHost(target.Host))
+                {
+                    throw new HttpRequestException($"媒体地址跳转到非 B 站主机（{target.Host}），已拒绝跟随", null, status);
+                }
+
+                var next = new HttpRequestMessage(current.Method, target);
+                foreach (var header in current.Headers)
+                {
+                    next.Headers.TryAddWithoutValidation(header.Key, header.Value);
+                }
+
+                created?.Dispose( );
+                created = next;
+                current = next;
+            }
+        }
+        finally
+        {
+            created?.Dispose( );
+        }
+    }
+
+    private void ApplyHeaders(HttpRequestMessage request)
     {
         // 缺 UA 的请求会被 B 站 CDN 直接 403 拒绝
-        request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0");
-        if (!BiliHeaders.IsAndroidPlatformUrl(request.RequestUri!.AbsoluteUri))
+        if (!request.Headers.Contains("User-Agent"))
+        {
+            request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0");
+        }
+
+        if (!request.Headers.Contains("Referer") && !BiliHeaders.IsAndroidPlatformUrl(request.RequestUri!.AbsoluteUri))
         {
             request.Headers.TryAddWithoutValidation("Referer", BiliApi.Site);
         }
 
-        if (cookie.Length != 0)
+        // Cookie 只随 B 站域名发出：跳转已被本类拒绝，这里再有一道自检，防止直接复用该 handler 时外发
+        if (cookie.Length != 0 && !request.Headers.Contains("Cookie")
+            && DownloaderAdapter.IsMediaHost(request.RequestUri!.Host))
         {
             request.Headers.TryAddWithoutValidation("Cookie", cookie);
         }
-
-        return base.SendAsync(request, cancellationToken);
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Text.Json;
 
 using BBDown.Core.PlayUrl;
@@ -28,5 +29,76 @@ public class PlayUrlResponseTests
     {
         using var doc = JsonDocument.Parse("""["is_preview"]""");
         Assert.False(PlayUrlResponse.IsPreview(doc.RootElement));
+    }
+
+    // 整片可播或范围取值未知都不拦：正常响应不能因字段演进被判成受限
+    [Theory]
+    [InlineData("""{"result":{"play_check":{"play_detail":"PLAY_WHOLE"}}}""")]
+    [InlineData("""{"result":{"play_check":{"play_detail":"PLAY_ALL"}}}""")]
+    [InlineData("""{"result":{"play_video_type":"play_whole"}}""")]
+    [InlineData("""{"result":{"play_check":{"play_detail":"PLAY_ELSEWHERE"}}}""")]
+    [InlineData("""{"result":"suee"}""")]
+    [InlineData("""{"result":{"play_check":{"limit_play_reason":""},"dash":{}}}""")]
+    public void ThrowIfPlayRestricted_PlayableShapes_DoNotThrow(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        PlayUrlResponse.ThrowIfPlayRestricted(doc.RootElement);
+    }
+
+    // 仅试看：提示登录与大会员，不能落到笼统的限制文案
+    [Fact]
+    public void ThrowIfPlayRestricted_Preview_ExplainsLogin( )
+    {
+        using var doc = JsonDocument.Parse("""{"result":{"play_check":{"play_detail":"PLAY_PREVIEW"}}}""");
+
+        var ex = Assert.Throws<PreviewOnlyException>(( ) => PlayUrlResponse.ThrowIfPlayRestricted(doc.RootElement));
+
+        Assert.Contains("仅提供试看片段", ex.Message);
+        Assert.Contains("大会员", ex.Message);
+    }
+
+    // 完全不可播：区分登录 / 会员 / 下架 / 地区限制
+    [Fact]
+    public void ThrowIfPlayRestricted_None_ListsPossibleCauses( )
+    {
+        using var doc = JsonDocument.Parse("""{"data":{"play_check":{"play_detail":"PLAY_NONE"}}}""");
+
+        var ex = Assert.Throws<PlayRestrictedException>(( ) => PlayUrlResponse.ThrowIfPlayRestricted(doc.RootElement));
+
+        Assert.Contains("完全不可播放", ex.Message);
+        Assert.Contains("地区限制", ex.Message);
+    }
+
+    // 明确原因优先于范围，文案按原因分流
+    [Theory]
+    [InlineData("AREA_LIMIT", "区域限制")]
+    [InlineData("VIP_LIMIT", "大会员")]
+    [InlineData("TIME_LOCK", "尚未到可播放时间")]
+    public void ThrowIfPlayRestricted_ReasonWins(string reason, string expected)
+    {
+        var json = """{"result":{"play_check":{"limit_play_reason":"REASON","play_detail":"PLAY_WHOLE"}}}""".Replace("REASON", reason);
+        using var doc = JsonDocument.Parse(json);
+
+        var ex = Assert.Throws<PlayRestrictedException>(( ) => PlayUrlResponse.ThrowIfPlayRestricted(doc.RootElement));
+
+        Assert.Contains(expected, ex.Message);
+    }
+
+    // data.result.video_info 这类多层节点同样能读到
+    [Fact]
+    public void ThrowIfPlayRestricted_ReadsNestedPayload( )
+    {
+        using var doc = JsonDocument.Parse("""{"data":{"result":{"video_info":{"play_check":{"play_detail":"PLAY_NONE"}}}}}""");
+
+        Assert.Throws<PlayRestrictedException>(( ) => PlayUrlResponse.ThrowIfPlayRestricted(doc.RootElement));
+    }
+
+    // 数据节点在 result.video_info 下（v2 接口）同样能读到
+    [Fact]
+    public void ThrowIfPlayRestricted_ReadsVideoInfoPayload( )
+    {
+        using var doc = JsonDocument.Parse("""{"result":{"video_info":{"play_check":{"play_detail":"PLAY_PREVIEW"}}}}""");
+
+        Assert.Throws<PreviewOnlyException>(( ) => PlayUrlResponse.ThrowIfPlayRestricted(doc.RootElement));
     }
 }

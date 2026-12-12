@@ -171,14 +171,14 @@ public static class DashDownload
 
                 // 视频是必要轨，重试耗尽则整 P 失败
                 Log($"开始下载 P{p.Index} 视频...");
-                await TryDownloadTrackAsync(session, selectedVideo!.BaseUrl, videoPath, $"P{p.Index} 视频", true, videoOriginalUrl, ct);
+                await TryDownloadTrackAsync(session, selectedVideo!.BaseUrl, videoPath, $"P{p.Index} 视频", true, videoOriginalUrl, TrackIdentity.Video(selectedVideo), ct);
             }
 
             if (hasAudio)
             {
                 // 音频是必要轨，重试耗尽则整 P 失败
                 Log($"开始下载 P{p.Index} 音频...");
-                await TryDownloadTrackAsync(session, selectedAudio!.BaseUrl, audioPath, $"P{p.Index} 音频", true, audioOriginalUrl, ct);
+                await TryDownloadTrackAsync(session, selectedAudio!.BaseUrl, audioPath, $"P{p.Index} 音频", true, audioOriginalUrl, TrackIdentity.Audio(selectedAudio), ct);
             }
 
             // 背景配音非必要轨，失败仅跳过该轨
@@ -186,7 +186,7 @@ public static class DashDownload
             {
                 backgroundPath = Path.Combine(pageCtx.TempDir, $"{p.Aid}.{p.Cid}.P{p.Index}.back_ground.m4a");
                 Log($"开始下载 P{p.Index} 背景配音...");
-                if (!await TryDownloadTrackAsync(session, selectedBackgroundAudio!.BaseUrl, backgroundPath, $"P{p.Index} 背景配音", false, ct: ct))
+                if (!await TryDownloadTrackAsync(session, selectedBackgroundAudio!.BaseUrl, backgroundPath, $"P{p.Index} 背景配音", false, identity: TrackIdentity.Audio(selectedBackgroundAudio), ct: ct))
                 {
                     backgroundPath = "";
                     hasBackgroundAudio = false;
@@ -213,7 +213,7 @@ public static class DashDownload
 
                     role.Path = Path.Combine(pageCtx.TempDir, Path.GetFileName(role.Path));
                     Log($"开始下载 P{p.Index} 配音 [{role.Title}]...");
-                    if (!await TryDownloadTrackAsync(session, roleAudio.BaseUrl, role.Path, $"P{p.Index} 配音 [{role.Title}]", false, ct: ct))
+                    if (!await TryDownloadTrackAsync(session, roleAudio.BaseUrl, role.Path, $"P{p.Index} 配音 [{role.Title}]", false, identity: TrackIdentity.Audio(roleAudio), ct: ct))
                     {
                         continue;
                     }
@@ -253,13 +253,13 @@ public static class DashDownload
     // 单轨下载收口：必要轨（required）重试耗尽异常上抛（整 P 失败）；可选轨失败仅告警返回 false
     // 半截文件未进入 audioMaterial、混流清理不会删，就地清理避免残留
     // fallbackUrl 为 host 替换前的原始直链，仅主视频 / 主音频轨经 CdnHost 替换过 host
-    private static async Task<bool> TryDownloadTrackAsync(DownloadSession session, string url, string path, string label, bool required, string? fallbackUrl = null, CancellationToken ct = default)
+    private static async Task<bool> TryDownloadTrackAsync(DownloadSession session, string url, string path, string label, bool required, string? fallbackUrl = null, TrackIdentity? identity = null, CancellationToken ct = default)
     {
         var (_, _, _, _, downloadConfig, _) = session;
         try
         {
             await RetryAsync(
-                async ( ) => await DownloadAsync(url, path, downloadConfig, fallbackUrl: fallbackUrl, ct: ct),
+                async ( ) => await DownloadAsync(url, path, downloadConfig, fallbackUrl: fallbackUrl, identity: identity, ct: ct),
                 session.Options.MaxRetry, label, ct, ex => PageDownload.ShouldRetry(ex, ct));
             return true;
         }

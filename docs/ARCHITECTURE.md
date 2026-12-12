@@ -84,6 +84,7 @@ BBDown/
 │   │   ├── ToolPaths.cs           # 外部工具路径不可变快照（ffmpeg / mp4box / aria2c）
 │   │   ├── FetchResult.cs         # 信息获取结果 record
 │   │   ├── ChargedPreviewException.cs # 充电专属试看中止异常
+│   │   ├── DownloadTransportException.cs # 远端传输失败异常（换地址重试的判据）
 │   │   ├── ContentSelector.cs     # 下载内容标记 DownloadContent + -g/-w/-W 解析与规范化（get ∪ with − without）
 │   │   ├── DanmakuFormat.cs       # 弹幕格式信息
 │   │   ├── CommentFormat.cs       # 评论格式信息（与弹幕各自独立，解析逻辑不共用）
@@ -91,6 +92,7 @@ BBDown/
 │   │   ├── LiveQuality.cs         # 直播清晰度档位枚举
 │   │   ├── DownloadUtil.cs        # 唯一下载入口（downloader 库、CDN 策略）
 │   │   ├── DownloadConfig.cs      # 下载配置类（DownloadUtil 拆分出）
+│   │   ├── TrackIdentity.cs       # 轨文件选择标识（写入同名 .track 旁车，换档时据此重下）
 │   │   ├── DownloaderAdapter.cs   # downloader 库适配层（并行控制 / 自动续传 / 完成信号映射）
 │   │   ├── CdnHost.cs             # CDN host 策略
 │   │   ├── BBDownAria2c.cs        # Aria2c 下载
@@ -117,13 +119,14 @@ BBDown/
 │   │   ├── DashDownload.cs         # DASH 轨下载 (RunAsync；下载后调用外部后处理，见 TryPostProcessAsync)
 │   │   ├── FlvDownload.cs          # FLV 分段下载与合并 (RunAsync)
 │   │   ├── PageAssets.cs           # 封面/字幕准备、弹幕下载（`PrepareAsync` 现收窄接收 `DownloadSession`）
+│   │   ├── PlayerV2.cs             # x/player/wbi/v2 唯一取数与解析点（章节点 / 充电专属标记 / 字幕清单）
 │   │   ├── CommentDownload.cs      # 评论区导出（按 --comments-formats 写入 json/txt，挂 PageQueue）
 │   │   └── TrackSelect.cs          # 轨道排序、信息打印、交互选轨
 │   │
 │   ├── Mux/                # 命名空间 BBDown.Core.Mux — 混流与收尾
 │   │   ├── MuxFinish.cs            # 混流收尾、跳过已存在、清理临时文件 (DASH/FLV 共用)
 │   │   ├── Muxer.cs                # FFmpeg/MP4Box 混流、FLV 合并（混流入参统一为不可变 `MuxRequest` record）
-│   │   └── ChapterMeta.cs          # 章节元数据
+│   │   └── ChapterMeta.cs          # 章节 metadata 文本（FFMETADATA / MP4BOX）与杜比视界支持探测
 │   │
 │   ├── Live/               # 命名空间 BBDown.Core.Live — 直播录制（独立链路，不依赖 WorkContext）
 │   │   ├── LiveInputResolver.cs    # 直播间地址解析（live: / live.bilibili.com/{房间号}，短号换算）
@@ -190,10 +193,11 @@ BBDown/
 │   │   └── CommentDocument.cs      # 评论域模型（Oid + Type 定位评论区对象）
 │   │
 │   ├── Entity/             # VInfo / Page / Video / Audio / ParsedResult 等
-│   ├── Util/               # BV 转换、FileNameUtil(200 字节截断)、HTTPUtil、SignUtil(WBI)、SubUtil、GrpcUtil(gRPC 帧)、DanmakuUtil(弹幕 xml/ass)、ProgressSampler(进度采样)、ArchiveLog、Redactor、JsonUtil、Utils、ViewPointUtil
+│   ├── Util/               # BV 转换、FileNameUtil(200 字节截断)、HTTPUtil、SignUtil(WBI)、SubUtil、GrpcUtil(gRPC 帧)、DanmakuUtil(弹幕 xml/ass)、ProgressSampler(进度采样)、PathLock(按路径串行)、ArchiveLog、Redactor、JsonUtil、Utils、ViewPointUtil
 │   ├── APP/                # APP gRPC 协议 (proto 生成代码)
 │   ├── Parser.cs           # 播放地址解析入口：编排 ExtractTracksAsync + 番剧分段点映射（请求构造/发送、响应导航、轨道读取已下沉到 PlayUrl/）
 │   ├── PreviewOnlyException.cs # playurl 载荷试看中止异常（is_preview=1，重试层按不可重试处理）
+│   ├── PlayRestrictedException.cs # play_check 明确不可播的中止异常（重试层按不可重试处理）
 │   ├── ResourceId.cs       # 联合类型（Av / Ep / Season / CheeseEp / CheeseSeason / Fav / MediaList / Series / Space / WatchLater）
 │   ├── ResourceIdJsonConverter.cs # ResourceId JSON 序列化
 │   ├── AppEnv.cs           # 进程级环境：AppDir / CancellationToken / Cancel()
@@ -344,7 +348,8 @@ API 通道由 `--api web|tv|app|intl` **单选**（默认 `web`，忽略大小�
 - **WBI 签名**：仅对 **UGC** 的 playurl、`wbi/view`、`wbi/v2` 使用；当未探测到账号（`Wbi` 为空）时，所有 WBI 接口退化为不签名。番剧 / 课程的 playurl **不做 WBI 签名**。
 - **APP 端 gRPC**：非 `Grpc.Net` 客户端，而是手写 HTTP POST + gzip 帧（`AppHelper.PackMessage` / `ReadMessage`），鉴权靠 `identify_v1` 令牌头。
 - **playurl 请求次数**：DASH 会先按用户 `-q` 请求一次，再额外以最高清晰度（`qn=127`）请求一次以取得「免二压 / 原始画质」视频轨（两次取并集）；**FLV 始终以 `qn=127` 请求，忽略 `-q`**。
-- **v1 回退与试看判定**：WEB 番剧 / 课程 v2 接口未下发任何轨道时，回退 v1 接口（`pgc/player/web/playurl`，课程 `/pugv/` 段替换）再解析一次；payload 明示 `is_preview=1`（仅试看片段）时明确报错中止。不解读其它播放端拒绝原因（DRM 等，见「加密轨道」一节）。
+- **v1 回退与试看判定**：WEB 番剧 / 课程 v2 接口未下发任何轨道时，回退 v1 接口（`pgc/player/web/playurl`，课程 `/pugv/` 段替换）再解析一次；payload 明示 `is_preview=1`（仅试看片段）时明确报错中止。`play_check` 存在时按范围与原因分流：`PLAY_PREVIEW` 抛 `PreviewOnlyException`、`PLAY_NONE` 与明确原因抛 `PlayRestrictedException`，两者都不重试；范围取值未知时放行。不解读其它播放端拒绝原因（DRM 等，见「加密轨道」一节）。
+- **TV 通道与竖屏**：UGC 请求固定带 `is_proj=1`，竖屏稿件不带该参数时接口只下发 480P（实测 1080×1920 与 2160×3840）；番剧请求不带。
 
 ---
 
@@ -369,14 +374,16 @@ API 通道由 `--api web|tv|app|intl` **单选**（默认 `web`，忽略大小�
 
 ## 6. 断点续传
 
-下载统一走 [Downloader](https://www.nuget.org/packages/Downloader) 库（v5.9.8，`IsAotCompatible`），多线程分片与续传均由库实现（适配层 `DownloaderAdapter`）：
+下载统一走 [Downloader](https://www.nuget.org/packages/Downloader) 库（v7.1.0，`IsAotCompatible`），多线程分片与续传均由库实现（适配层 `DownloaderAdapter`）：
 
 - 每条流先写入 `<目标路径>.download` 临时文件，续传元数据周期性内嵌在文件末尾；下载完成截断元数据并改名收尾。
 - 重跑时 downloader 先探测服务端文件大小，与元数据一致则从各块断点续下；不一致（URL 指向的内容已变，如换画质）自动删除临时文件重下。
-- 并行控制：`ParallelCount` 默认 32 条连接；`--single-thread` 或 CMCC 域名强制单块；FLV 片段间并行（上限 4）× 片段内连接合计不超过 32。
+- 并行控制：`ParallelCount` 默认 16 条连接（`ChunkCount = ParallelCount × 4`）；`--single-thread` 或 CMCC 域名改为两片顺序下载，每片都发闭区间 Range（海外源 `akamaized.net` 不接受不带 Range 的整文件请求）；FLV 片段间并行（上限 2）× 片段内连接合计不超过 16。
+- 重定向：媒体客户端关闭系统自动跟随，由 `DownloadHeaderHandler` 逐跳跟随并只放行 B 站域名（`bilivideo.com` / `bilivideo.cn` / `bilibili.com` / `akamaized.net` / `hdslb.com`），Cookie 不随跳转发往其它主机；跳到站外按远端失败上抛。
 - **重跑同一条命令即可从断点继续**，范围覆盖：单条流（视频轨下完、音频轨失败 → 只补音频轨）与合集 / 多 P（某分 P 失败仅补该分 P）。所有分片（含边下边混流的临时文件）都成功后才清理临时文件。
 - CDN 策略：CMCC 等特殊 CDN 强制单线程；`ReplaceUrl` 默认把 https→http（mcdn 域跳过）。
-- host 替换后的直链先经 Range 0-0 探测，命中 404 且 host 确经 `CdnHost` 替换时改回原始直链下载：备用 host 不承载部分内容（如大会员影片的 APP 接口流），重试沿用已替换地址会整单失败。
+- host 替换后的直链下载失败（`HttpRequestException` / 未取消的 `TaskCanceledException` / `DownloadTransportException`，含 aria2c 退出码 2/3/4/6）且 host 确经 `CdnHost` 替换时，删掉半截文件与续传元数据后改原始直链重试一次：备用 host 不提供部分内容（如大会员影片的 APP 接口流）。本地磁盘错误与用户取消不回退。
+- 轨文件同名旁车 `<路径>.track` 记录选择标识（`TrackIdentity`）：标识与本次选择不一致或缺失时整组丢弃重下，换画质后不会把旧轨当成品复用。
 - 成品已完整而跳过下载时，同目标名下的 `.download` / `.aria2` 残留一并回收（`DownloadUtil.DeleteResumeArtifacts`），不触碰未完成产物的续传文件。
 
 ---
@@ -406,7 +413,7 @@ WEB / TV / APP 三类凭据合并进**同一个 JSON 对象**（字段：`cookie
 
 ## 8. 字幕 / 弹幕 / 评论 / 文件名
 
-- **字幕 (`SubUtil`)**：已登录账号可走 WEB/TV；**未登录时只能走 APP gRPC** 获取字幕。AI 字幕由内容集 `S` 控制，默认集已包含。
+- **字幕 (`SubUtil`)**：已登录账号优先复用 `PlayerV2` 已取得的 `x/player/wbi/v2` 字幕清单（同一分 P 不重复请求该接口），未取到时按 wbi / view / APP gRPC 的顺序重取；**未登录时只能走 APP gRPC**。AI 字幕由内容集 `S` 控制，默认集已包含。
 - **弹幕 (`DanmakuUtil`)**：支持 XML / ASS 两种格式（`--danmaku-formats`），ASS 参数全部硬编码不可配，无去重 / 过滤。
 - **评论 (`CommentFetcher` / `CommentRenderer` / `CommentWriter` / `CommentDownload`)**：走 `/x/v2/reply/wbi/main`（WBI 签名 + 游标分页），type / oid 参数化：视频稿件 `1/avid`、专栏文章 `12/cvid`、图文动态直接采用 opus/detail 下发的 `basic.comment_type / comment_id_str`（相簿区）。`--comments-count` / `-cn` 默认 `0`（不下载，且需内容集含 `o` / `O` 才真正抓取），`--comments-sort` / `-cs` 选 `hot`/`time`，`--comments-formats` / `-cf` 选 `json`/`txt`（`CommentFormat` 与弹幕格式**两个互不相干的特性，解析逻辑各自独立**）。评论区按 **oid** 绑定、与 cid / 分 P 无关：视频链路挂在 `PageQueue.RunAsync` 逐分 P 委托里用局部 `HashSet` 按 aid 去重，**DASH 与 FLV 两条路径都覆盖**，多 P 同 aid 只抓一次；专栏 / 图文链路由 `OpusDownload` 在 Markdown 写入前导出，产物齐全则跳过抓取。写入统一经 `CommentWriter`（`.comments.json` / `.comments.txt` 与 Markdown / 视频产物同名）。默认只保留一级评论内联的最多 3 条楼中楼预览，内容集含 `O`（`-g O`）才额外翻页抓全。抓取失败一律降级为「拿到多少算多少」（专栏链路整体重试耗尽后只告警，不影响 Markdown 导出），只有 WBI 签名错误（`-403`）才抛异常——评论下载与视频 / 专栏下载互不干扰。
 - **文件名 (`FileNameUtil`)**：按 **UTF-8 字节数截断，上限 200 字节**（约 66 个汉字），避免过长路径；变量支持自定义日期格式 `<publishDate:yyyyMMdd>` / `<videoDate:格式>`。

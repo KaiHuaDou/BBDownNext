@@ -1,3 +1,5 @@
+using System.IO;
+
 namespace BBDown.Core.Download;
 
 /// <summary>
@@ -10,4 +12,13 @@ namespace BBDown.Core.Download;
 public sealed record WorkContext(
     RunConfig Run,
     FetchResult Fetch,
-    string SavePathFormat);
+    string SavePathFormat)
+{
+    /// <summary>
+    /// 分 P 工作目录：同 aid 的分 P 共用，页级锁与临时目录取同一结果，避免两处各拼一次
+    /// </summary>
+    public string AidDir(string aid)
+    {
+        return Path.Combine(Run.WorkDir, aid);
+    }
+}

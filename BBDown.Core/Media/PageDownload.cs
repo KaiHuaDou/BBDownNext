@@ -28,7 +28,7 @@ public static class PageDownload
         // 拉播放信息 + 解析是整 P 的必要前置，单独包一层重试（耗尽则整 P 失败）；试看判定在重试外，充电权限不会因重试改变
         var (playerInfo, parsedResult) = await RetryAsync(async ( ) =>
         {
-            var playerTask = ChapterMeta.FetchPlayerV2Async(p.Cid, p.Aid, ctx.Fetch.Cfg, ct);
+            var playerTask = PlayerV2.FetchAsync(p.Cid, p.Aid, ctx.Fetch.Cfg, ct);
             var parsedTask = ExtractTracksAsync(ctx.Fetch.FetchedId, p.Aid, p.Cid, p.EpId,
                 myOption.Api, ctx.Run.FirstEncoding, ctx.Fetch.Cfg, ct: ct);
             var playerInfo = await playerTask;
@@ -67,7 +67,11 @@ public static class PageDownload
         }
 
         // 先以空字幕占位建好 session（此时 pageCtx 已含最终 IsPreview 标记），再交给 PrepareAsync 填充字幕
-        var session = new DownloadSession(myOption, ctx, pageCtx, [], BuildDownloadConfig(myOption, ctx.Fetch.Cfg, ctx.Run.Tools), sink);
+        // 播放器接口返回的字幕清单转交字幕链路：默认内容位含字幕，否则同一接口每页要请求两次
+        var session = new DownloadSession(myOption, ctx, pageCtx, [], BuildDownloadConfig(myOption, ctx.Fetch.Cfg, ctx.Run.Tools), sink)
+        {
+            PlayerSubtitles = playerInfo.Subtitles,
+        };
         if (!myOption.OnlyShowInfo)
         {
             subtitleInfo = await PageAssets.PrepareAsync(session, ct);
@@ -107,10 +111,10 @@ public static class PageDownload
                || (ex is AggregateException agg && agg.InnerExceptions.Any(e => e is OperationCanceledException));
     }
 
-    // 充电权限与试看判定都不会因为重试而改变，重试只会让用户白等两轮退避
+    // 充电权限、播放限制与试看判定都不会因为重试而改变，重试只会让用户白等两轮退避
     internal static bool ShouldRetry(Exception ex, CancellationToken ct)
     {
-        return !IsCancellation(ex, ct) && ex is not (ChargedPreviewException or PreviewOnlyException);
+        return !IsCancellation(ex, ct) && ex is not (ChargedPreviewException or PreviewOnlyException or PlayRestrictedException);
     }
 
     // 双条件：稿件确为充电专属（is_upower_exclusive 是稿件属性，与账号无关），且 playurl 下发时长明显短于 view 声称的完整时长
@@ -126,7 +130,7 @@ public static class PageDownload
         var vInfo = ctx.Fetch.VInfo!;
         var coverUrl = ResolveCoverUrl(vInfo, p);
         var selectedPagesCount = selectedPagesInfo.Count;
-        var tempDir = Path.Combine(ctx.Run.WorkDir, p.Aid);
+        var tempDir = ctx.AidDir(p.Aid);
         // 共用同一封面 URL 的分集多于一个时不删除：删的是共享文件，否则后续分集会重新下载
         var sharedCover = selectedPagesInfo.Count(x => ResolveCoverUrl(vInfo, x) == coverUrl) > 1;
         return new PageContext(

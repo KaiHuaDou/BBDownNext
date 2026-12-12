@@ -56,7 +56,16 @@ public static class Parser
             if (CollectFromResponse(result, req, legacyJson))
             {
                 result.RawResponse = legacyJson;
+                collected = true;
             }
+        }
+
+        // play_check 表达「当前身份能拿到多少内容」：回退同样没拿到轨道才判，
+        // 否则 v2 的拒绝原因会让还能出流的 v1 回退失效
+        if (!collected)
+        {
+            using var doc = JsonDocument.Parse(result.RawResponse);
+            PlayUrlResponse.ThrowIfPlayRestricted(doc.RootElement);
         }
 
         return result;

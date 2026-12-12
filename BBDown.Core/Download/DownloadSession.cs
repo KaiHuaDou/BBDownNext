@@ -14,4 +14,10 @@ public sealed record DownloadSession(
     PageContext PageCtx,
     List<Subtitle> Subtitles,
     DownloadConfig Config,
-    PipelineSink Sink);
+    PipelineSink Sink)
+{
+    /// <summary>
+    /// 本分 P 的 x/player/wbi/v2 字幕清单；null 表示未取到（改走其它字幕接口），空列表表示接口明确没有字幕
+    /// </summary>
+    public List<PlayerSubtitleRef>? PlayerSubtitles { get; init; }
+}

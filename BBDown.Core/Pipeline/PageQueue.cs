@@ -63,7 +63,9 @@ internal static class PageQueue
             Log($"开始解析 P{p.Index}：{p.Aid}...（{p.Index} / {totalPages}）");
             var first = isFirstPage;
             isFirstPage = false;
-            return RunSinglePageAsync(p, myOption, ctx, pagesInfo, sink, commentedAids, first, token);
+            // serve 并发任务可能同时处理同一 aid：该目录下的封面、轨文件与目录清理都按 aid 共享
+            return PathLock.RunAsync(ctx.AidDir(p.Aid),
+                ( ) => RunSinglePageAsync(p, myOption, ctx, pagesInfo, sink, commentedAids, first, token), token);
         }, ct);
 
         if (errors.Count > 0)
