@@ -31,9 +31,9 @@
     - `global.json` 锁定 SDK 11.0.100，全部项目升至 net11.0 / net11.0-windows；Docker 构建镜像升至 `sdk:11.0.100-alpine3.24`，CI musl 镜像升至 `11.0-alpine-aot`
     - 测试中内联取 `RootElement` 的 `JsonDocument.Parse` 改为 `JsonElement.Parse`，SDK 11 分析器的 CA2026 清零
 - **依赖升级**
-    - Avalonia 12.1.4 → 12.2.0，Downloader 5.10.2 → 7.1.0，QRCoder 1.8.1 → 1.9.0，System.CommandLine 2.0.14 → 3.0.0
-    - Microsoft.Testing.Extensions.TrxReport 2.5.2 → 2.5.3，xunit.v3 4.0.2 → 4.0.3
-    - WebUI：Vite 8.3.5 → 8.4.0、Vitest 5.0.5 → 5.1.2、UnoCSS 66.12 → 66.13，Vue 插件与 `@types/node` 同步升级
+    - Avalonia 12.1.4 → 12.2.1，Downloader 5.10.2 → 7.1.0，QRCoder 1.8.1 → 1.9.0，System.CommandLine 2.0.14 → 3.0.1
+    - Google.Protobuf 3.36.2 → 3.37.0，Grpc.Tools 2.85.0 → 2.86.0，Microsoft.Testing.Extensions.TrxReport 2.5.2 → 2.5.3，xunit.v3 4.0.2 → 4.0.4
+    - WebUI：Vite 8.3.5 → 8.4.2、Vitest 5.0.5 → 5.1.2、UnoCSS 66.12 → 66.14、Vue 3.6.0-rc.17 → rc.19，`@vitejs/plugin-vue`、`vue-tsc`、`@types/node` 同步升级
 
 ## [v2.3.1]
 

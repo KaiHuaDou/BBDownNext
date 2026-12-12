@@ -136,7 +136,7 @@ BBDown/
 │   │   └── LiveSignal.cs           # 按会话标识键控的直播停录注册表（Register 支持别名占位 / TryRequestStop / LiveSignalScope，同房间并发互斥）
 │   │
 │   ├── Auth/               # 命名空间 BBDown.Core.Auth — 登录与凭据
-│   │   ├── Login.cs                # 扫码登录公共轮询编排（QrLoginPlan / RunQrLoginAsync，接入全局取消与失败重试）
+│   │   ├── Login.cs                # 扫码登录公共轮询编排（QrLoginPlan / RunQrLoginAsync，接入全局取消与失败重试）；CLI 把二维码图片写到进程工作目录的 qrcode.png
 │   │   ├── Login.Web.cs            # WEB 登录（BuildWebCookieResilient 多源合并 Cookie + 登录后账号名校验）
 │   │   ├── Login.App.cs            # TV / APP 登录（LoginWithAppKey，各自 appkey/secret）
 │   │   ├── Login.Refresh.cs        # refresh_token 续期（下载前自动 + login refresh 显式，RSA-OAEP 加密请求）
