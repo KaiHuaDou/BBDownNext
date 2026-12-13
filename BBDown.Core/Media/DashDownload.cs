@@ -19,11 +19,10 @@ namespace BBDown.Core.Media;
 
 public static class DashDownload
 {
-    internal static async Task<PageOutcome> RunAsync(ParsedResult parsedResult, DownloadSession session, TrackSelection selection, CancellationToken ct = default)
+    // 媒体准备：按内容集清轨、排序、打印、交互选轨并确定保存路径；--info-only 打印后中止
+    internal static async Task<PreparedDash?> PrepareAsync(ParsedResult parsedResult, DownloadSession session, PagePlan plan, CancellationToken ct = default)
     {
         var (myOption, ctx, pageCtx, _, _, _) = session;
-        var p = pageCtx.Page;
-        var (selected, vIndex, aIndex) = selection;
 
         if (parsedResult.VideoTracks.Count == 0)
         {
@@ -35,13 +34,7 @@ public static class DashDownload
             LogWarn("没有符合要求的音频流");
         }
 
-        // 内容集要求 a/v 但解析不到任何音视频轨 → 中止；单一轨缺失属自然失效，有另一轨则照常产出
-        if (parsedResult.VideoTracks.Count == 0 && parsedResult.AudioTracks.Count == 0
-            && myOption.Content.HasAny(DownloadContent.Audio | DownloadContent.Video))
-        {
-            return PageOutcome.Abort(selection);
-        }
-
+        // 单一轨缺失属自然失效，有另一轨则照常产出
         if (!myOption.Content.Has(DownloadContent.Video))
         {
             parsedResult.VideoTracks.Clear( );
@@ -58,63 +51,55 @@ public static class DashDownload
 
         if (!myOption.HideStreams)
         {
-            TrackSelect.PrintAllTracksInfo(parsedResult, p.Dur, myOption.OnlyShowInfo);
+            TrackSelect.PrintAllTracksInfo(parsedResult, pageCtx.Page.Dur, plan.OnlyShowInfo);
         }
 
         // 仅展示 跳过下载
-        if (myOption.OnlyShowInfo)
+        if (plan.OnlyShowInfo)
         {
-            return PageOutcome.Abort(selection);
+            return null;
         }
 
-        if (myOption.InteractiveQuality && !selected)
+        var vIndex = 0;
+        var aIndex = 0;
+        if (myOption.InteractiveQuality)
         {
-            (vIndex, aIndex) = await TrackSelect.PickTracksAsync(parsedResult, p.Dur, ct);
-            selection = selection with { Selected = true, VIndex = vIndex, AIndex = aIndex };
+            (vIndex, aIndex) = await TrackSelect.PickTracksAsync(parsedResult, pageCtx.Page.Dur, ct);
         }
-
-        var selectedVideo = parsedResult.VideoTracks.ElementAtOrDefault(vIndex);
-        var selectedAudio = parsedResult.AudioTracks.ElementAtOrDefault(aIndex);
-        var selectedBackgroundAudio = parsedResult.BackgroundAudioTracks.ElementAtOrDefault(aIndex);
 
         LogDebug("Format Before: " + ctx.SavePathFormat);
-        var savePath = SavePath.Build(ctx, pageCtx, selectedVideo, selectedAudio);
+        var savePath = SavePath.Build(ctx, pageCtx,
+            parsedResult.VideoTracks.ElementAtOrDefault(vIndex), parsedResult.AudioTracks.ElementAtOrDefault(aIndex));
         LogDebug("Format After: " + savePath);
 
-        // 弹幕非必要项，独立重试，耗尽仅跳过（无音视频时后续会自然中止该 P）
-        if (await PageAssets.TryDownloadDanmakuAsync(session, savePath, selection, ct) is { } danmakuAbort)
-        {
-            return danmakuAbort;
-        }
+        return new PreparedDash(parsedResult, vIndex, aIndex, savePath);
+    }
 
-        // 独立封面（c）非必要项，独立重试，耗尽仅跳过（不影响音视频）；纯封面任务写入后即中止
-        if (await PageAssets.TryDownloadCoverAsync(session, savePath, selection, ct) is { } coverAbort)
-        {
-            return coverAbort;
-        }
-
-        // 纯字幕 / 纯评论等无音视频内容：字幕已在 PrepareAsync 产出，此处统一中止
-        if (myOption.Content.IsAssetOnly( ))
-        {
-            return PageOutcome.Abort(selection);
-        }
+    // 下载与混流：所选轨与保存路径已由准备阶段确定
+    internal static async Task<PageOutcome> RunAsync(PreparedDash prepared, DownloadSession session, CancellationToken ct = default)
+    {
+        var (myOption, ctx, pageCtx, _, _, _) = session;
+        var parsedResult = prepared.ParsedResult;
+        var p = pageCtx.Page;
+        var selectedVideo = parsedResult.VideoTracks.ElementAtOrDefault(prepared.VIndex);
+        var selectedAudio = parsedResult.AudioTracks.ElementAtOrDefault(prepared.AIndex);
 
         Log("已选择的流：");
         TrackSelect.PrintSelectedTrackInfo(selectedVideo, selectedAudio, p.Dur);
 
-        // 替换 host 前留原始直链：备用 CDN 不承载部分内容（404）时改回原始地址下载
+        // 替换 host 前留原始直链：备用 CDN 缺少部分内容（404）时改回原始地址下载
         var videoOriginalUrl = selectedVideo?.BaseUrl;
         var audioOriginalUrl = selectedAudio?.BaseUrl;
         CdnHost.Apply(myOption, selectedVideo, selectedAudio, ctx.Fetch.Cfg);
 
-        if (MuxFinish.TrySkipExisting(session, savePath, selection) is { } skipped)
+        if (MuxFinish.TrySkipExisting(session, prepared.SavePath) is { } skipped)
         {
             return skipped;
         }
 
         var videoPath = pageCtx.VideoPath;
         var audioPath = pageCtx.AudioPath;
-        var (audioMaterial, mux) = await DownloadTracksAsync(parsedResult, session, selection, pageCtx, videoPath, audioPath, videoOriginalUrl, audioOriginalUrl, ct);
+        var (audioMaterial, mux) = await DownloadTracksAsync(prepared, session, pageCtx, videoPath, audioPath, videoOriginalUrl, audioOriginalUrl, ct);
 
         if (parsedResult.VideoTracks.Count == 0)
         {
@@ -126,24 +111,24 @@ public static class DashDownload
             audioPath = "";
         }
 
-        var inputs = new MuxFinish.MuxInputs(savePath, videoPath, audioPath, audioMaterial, mux, selectedVideo?.Codecs == "HEVC");
+        var inputs = new MuxFinish.MuxInputs(prepared.SavePath, videoPath, audioPath, audioMaterial, mux, selectedVideo?.Codecs == "HEVC");
         // 混流是整 P 必要收尾，独立重试；耗尽则整 P 失败（不影响其他分 P）
         return await RetryAsync(
-            async ( ) => await MuxFinish.RunAsync(session, inputs, selection, ct),
+            async ( ) => await MuxFinish.RunAsync(session, inputs, ct),
             myOption.MaxRetry, $"P{p.Index} 混流", ct, ex => PageDownload.ShouldRetry(ex, ct));
     }
 
     // 下载全部已选轨（视频 / 音频 / 背景配音 / 角色配音）并就地后处理；返回混流所需的配音素材与
-    // （可能因杜比视界调整的）封装模式。主媒体下载窗口（进度条显隐）与“实际下载哪些轨”共用同一组布尔，统一在此收口
+    //（可能因杜比视界调整的）封装模式。主媒体下载窗口（进度条显隐）与“实际下载哪些轨”共用同一组布尔，统一在此收口
     private static async Task<(List<AudioMaterial> AudioMaterial, MuxMode Mux)> DownloadTracksAsync(
-        ParsedResult parsedResult, DownloadSession session, TrackSelection selection,
-        PageContext pageCtx, string videoPath, string audioPath,
-        string? videoOriginalUrl, string? audioOriginalUrl, CancellationToken ct)
+        PreparedDash prepared, DownloadSession session, PageContext pageCtx,
+        string videoPath, string audioPath, string? videoOriginalUrl, string? audioOriginalUrl, CancellationToken ct)
     {
         var (myOption, ctx, _, _, _, _) = session;
+        var parsedResult = prepared.ParsedResult;
         var p = pageCtx.Page;
-        var (_, vIndex, aIndex) = selection;
-        var selectedVideo = parsedResult.VideoTracks.ElementAtOrDefault(vIndex);
+        var aIndex = prepared.AIndex;
+        var selectedVideo = parsedResult.VideoTracks.ElementAtOrDefault(prepared.VIndex);
         var selectedAudio = parsedResult.AudioTracks.ElementAtOrDefault(aIndex);
         var selectedBackgroundAudio = parsedResult.BackgroundAudioTracks.ElementAtOrDefault(aIndex);
         var mux = myOption.Mux;

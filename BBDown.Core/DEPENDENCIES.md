@@ -232,7 +232,7 @@ flowchart TB
         direction LR
         ContentSelector["ContentSelector + DownloadContent / ContentMode"]
         PageContext["PageContext"]
-        PageOutcome["PageOutcome + TrackSelection"]
+        PageOutcome["PageOutcome"]
         DownloadConfig["DownloadConfig"]
         DownloadRequest["DownloadRequest + JsonContext"]
         DownloadSession["DownloadSession"]
@@ -315,6 +315,8 @@ flowchart TB
     subgraph S_media["Media"]
         direction LR
         PageDownload["PageDownload"]
+        PagePlan["PagePlan"]
+        PreparedMedia["PreparedMedia / PreparedDash / PreparedFlv"]
         DashDownload["DashDownload"]
         FlvDownload["FlvDownload"]
         TrackSelect["TrackSelect"]
@@ -501,9 +503,12 @@ flowchart TB
     PageDownload --> DashDownload
     PageDownload --> FlvDownload
     PageDownload --> PageAssets
+    PageDownload --> PagePlan
+    PageDownload --> PreparedMedia
     PageDownload --> ChapterMeta
     PageDownload --> Parser
     PageDownload --> DownloadSession
+    PageDownload --> MuxFinish
     PageDownload --> RetryUtil
     PageDownload --> ChargedPreviewException
     DashDownload --> TrackSelect
@@ -511,7 +516,8 @@ flowchart TB
     DashDownload --> CdnHost
     DashDownload --> MuxFinish
     DashDownload --> ChapterMeta
-    DashDownload --> PageAssets
+    DashDownload --> PreparedMedia
+    DashDownload --> PagePlan
     DashDownload --> DownloadUtil
     DashDownload --> PostProcessClient
     FlvDownload --> TrackSelect
@@ -519,11 +525,13 @@ flowchart TB
     FlvDownload --> SavePath
     FlvDownload --> Muxer
     FlvDownload --> MuxFinish
+    FlvDownload --> PreparedMedia
+    FlvDownload --> PagePlan
     FlvDownload --> DownloadUtil
     FlvDownload --> DownloaderAdapter
+    PageAssets --> PagePlan
     PageAssets --> SubUtil
     PageAssets --> DanmakuUtil
-    PageAssets --> MuxFinish
     PageAssets --> SavePath
     PageAssets --> RetryUtil
     CommentDownload --> CommentFetcher

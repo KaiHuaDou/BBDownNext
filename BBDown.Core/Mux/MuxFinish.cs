@@ -33,7 +33,7 @@ public static class MuxFinish
     /// 产物扩展名随混流方式修正（mkv 视频 .mkv / 纯音频 .mka，其余 .mp4 / .m4a）
     /// 跳过检测须用同一扩展名，否则重跑会重复下载
     /// </summary>
-    internal static PageOutcome? TrySkipExisting(DownloadSession session, string savePath, TrackSelection selection)
+    internal static PageOutcome? TrySkipExisting(DownloadSession session, string savePath)
     {
         savePath = ToOutputPath(savePath, session.Options.Mux, session.Options.Content.Has(DownloadContent.Video));
 
@@ -50,18 +50,18 @@ public static class MuxFinish
         DownloadUtil.DeleteResumeArtifacts(session.PageCtx.VideoPath);
         DownloadUtil.DeleteResumeArtifacts(session.PageCtx.AudioPath);
         TryDeleteEmptyDir(session.PageCtx.TempDir);
-        return PageOutcome.Abort(selection);
+        return PageOutcome.None( );
     }
 
     /// <summary>
     /// 混流并清理临时文件，DASH 与 FLV 共用。--mux none 时直接中止，保留已下载的裸轨
     /// </summary>
-    internal static async Task<PageOutcome> RunAsync(DownloadSession session, MuxInputs inputs, TrackSelection selection, CancellationToken ct = default)
+    internal static async Task<PageOutcome> RunAsync(DownloadSession session, MuxInputs inputs, CancellationToken ct = default)
     {
         var (myOption, ctx, pageCtx, subtitleInfo, _, _) = session;
         if (myOption.Mux == MuxMode.None)
         {
-            return PageOutcome.Abort(selection);
+            return PageOutcome.None( );
         }
 
         var p = pageCtx.Page;
@@ -99,7 +99,7 @@ public static class MuxFinish
             // 只清临时名产物：savePath 在当前运行内不存在（存在则早已被 TrySkipExisting 跳过）
             // 历史成功产物不因当前失败被误删
             SafeDelete(muxingPath);
-            return PageOutcome.Abort(selection);
+            return PageOutcome.None( );
         }
 
         File.Move(muxingPath, savePath, true);
@@ -117,7 +117,7 @@ public static class MuxFinish
         }
 
         Cleanup(pageCtx, inputs.VideoPath, inputs.AudioPath, inputs.AudioMaterial);
-        return PageOutcome.Done(savePath, selection);
+        return PageOutcome.Done(savePath);
     }
 
     /// <summary>

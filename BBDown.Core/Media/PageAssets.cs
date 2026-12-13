@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 
 using BBDown.Core.Download;
 using BBDown.Core.Entity;
-using BBDown.Core.Mux;
 using BBDown.Core.Util;
 
 using static BBDown.Core.Download.DownloadUtil;
@@ -19,57 +18,20 @@ namespace BBDown.Core.Media;
 
 public static class PageAssets
 {
-    // DASH 与 FLV 共用的弹幕产出收口：独立重试，耗尽仅告警跳过（不影响音视频）
-    // 返回非 null 表示纯弹幕任务已写入完成（无音视频可下，Abort），null 表示继续走音视频流程
-    internal static async Task<PageOutcome?> TryDownloadDanmakuAsync(DownloadSession session, string savePath, TrackSelection selection, CancellationToken ct)
+    // 混流封面（C）落共享封面文件供 MuxFinish 嵌进视频；非必要项，独立重试，耗尽仅跳过
+    internal static async Task PrepareMuxCoverAsync(DownloadSession session, CancellationToken ct = default)
     {
-        if (!session.Options.Content.Has(DownloadContent.Danmaku))
+        var (myOption, ctx, pageCtx, _, _, _) = session;
+        if (File.Exists(pageCtx.CoverPath))
         {
-            return null;
+            return;
         }
 
         try
         {
             await RetryAsync(
-                async ( ) => await DownloadDanmakuAsync(session, savePath, ct),
-                session.Options.MaxRetry, "弹幕", ct, ex => PageDownload.ShouldRetry(ex, ct));
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            LogWarn($"弹幕下载失败，已跳过：{ex.Message}");
-        }
-
-        // 仅在无音视频、且封面交由后续封面步骤处理时在此中止：
-        // 封面步骤在本方法之后执行，无条件中止会静默丢掉封面（-get cd）
-        return session.Options.Content.IsAssetOnlyAfterCover( ) ? PageOutcome.Abort(selection) : null;
-    }
-
-    // DASH 与 FLV 共用的独立封面（c）产出收口：独立重试，耗尽仅告警跳过（不影响音视频）
-    // 返回非 null 表示纯封面任务已写入完成（无音视频可下，Abort），null 表示继续走音视频流程
-    internal static async Task<PageOutcome?> TryDownloadCoverAsync(DownloadSession session, string savePath, TrackSelection selection, CancellationToken ct)
-    {
-        if (!session.Options.Content.Has(DownloadContent.Cover))
-        {
-            return null;
-        }
-
-        var (_, _, pageCtx, _, downloadConfig, sink) = session;
-        var coverPath = Path.ChangeExtension(savePath, Path.GetExtension(pageCtx.CoverUrl));
-        try
-        {
-            await RetryAsync(
-                async ( ) => await DownloadFileAsync(pageCtx.CoverUrl, coverPath, downloadConfig, ct),
-                session.Options.MaxRetry, "封面", ct, ex => PageDownload.ShouldRetry(ex, ct));
-            MuxFinish.TryDeleteEmptyDir(pageCtx.TempDir);
-            // 封面 URL 为空时 DownloadFileAsync 直接返回不写文件，不应当作已保存回报
-            if (!string.IsNullOrEmpty(pageCtx.CoverUrl))
-            {
-                sink.Saved?.Invoke(coverPath);
-            }
+                async ( ) => await DownloadFileAsync(pageCtx.CoverUrl, pageCtx.CoverPath, new DownloadConfig { Cookie = ctx.Fetch.Cfg.Cookie, Aria2cPath = ctx.Run.Tools.Aria2c }, ct),
+                myOption.MaxRetry, "封面", ct, ex => PageDownload.ShouldRetry(ex, ct));
         }
         catch (OperationCanceledException)
         {
@@ -79,41 +41,16 @@ public static class PageAssets
         {
             LogWarn($"封面下载失败，已跳过：{ex.Message}");
         }
-
-        return session.Options.Content.IsAssetOnly( ) ? PageOutcome.Abort(selection) : null;
     }
 
-    internal static async Task<List<Subtitle>> PrepareAsync(DownloadSession session, CancellationToken ct = default)
+    // 字幕清单（player 已取到的清单优先）→ 并行下载 → 移到输出目录；各语言互不依赖
+    // 只交回成功写入的字幕，供混流内嵌与收尾逻辑使用
+    internal static async Task<List<Subtitle>> PrepareSubtitlesAsync(DownloadSession session, CancellationToken ct = default)
     {
         var (myOption, ctx, pageCtx, _, _, _) = session;
         var p = pageCtx.Page;
+        // SubUtil 不建目录，字幕先落分 P 临时目录再移出
         Directory.CreateDirectory(pageCtx.TempDir);
-
-        // 混流封面（C）需要临时封面文件；独立封面（c）不走临时目录，由 DashDownload 直接落到输出路径
-        // 封面非必要项，独立重试，耗尽仅跳过（不影响音视频）
-        if (myOption.Content.Has(DownloadContent.MuxCover) && !File.Exists(pageCtx.CoverPath))
-        {
-            try
-            {
-                await RetryAsync(
-                    async ( ) => await DownloadFileAsync(pageCtx.CoverUrl, pageCtx.CoverPath, new DownloadConfig { Cookie = ctx.Fetch.Cfg.Cookie, Aria2cPath = ctx.Run.Tools.Aria2c }, ct),
-                    myOption.MaxRetry, "封面", ct, ex => PageDownload.ShouldRetry(ex, ct));
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                LogWarn($"封面下载失败，已跳过：{ex.Message}");
-            }
-        }
-
-        // 无 s / S 则不下字幕；S 不依赖 s（AI 字幕与普通字幕独立）
-        if (!myOption.Content.HasAny(DownloadContent.Subtitle | DownloadContent.AiSubtitle))
-        {
-            return [];
-        }
 
         LogDebug("获取字幕...");
         var subtitleInfo = await SubUtil.GetSubtitlesAsync(p.Aid, p.Cid, p.EpId, p.Index, myOption.Api == ApiType.Intl, ctx.Fetch.Cfg, session.PlayerSubtitles, ct);
@@ -123,7 +60,7 @@ public static class PageAssets
             subtitleInfo = [.. subtitleInfo.Where(s => !s.Lan.StartsWith("ai-"))];
         }
 
-        // 各语言字幕互不依赖，并行下载；每份字幕独立重试，耗尽仅跳过该语言，不影响其他字幕与音视频
+        // 各语言字幕互相独立：每份字幕独立重试，耗尽仅跳过该语言
         var options = new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct };
         await Parallel.ForEachAsync(subtitleInfo, options, async (s, token) =>
         {
@@ -149,7 +86,7 @@ public static class PageAssets
 
             if (File.Exists(s.Path) && File.ReadAllText(s.Path).Length != 0)
             {
-                MoveSubtitleToOutput(s, ctx, pageCtx, !myOption.Content.Has(DownloadContent.Video));
+                MoveSubtitleToOutput(s, ctx, pageCtx);
             }
             else
             {
@@ -162,16 +99,66 @@ public static class PageAssets
             }
         });
 
-        // 仅把成功写入的字幕交回上层，供混流内嵌与收尾逻辑使用
         return [.. subtitleInfo.Where(s => !string.IsNullOrEmpty(s.Path))];
     }
 
-    private static void MoveSubtitleToOutput(Subtitle s, WorkContext ctx, PageContext pageCtx, bool audioOnly)
+    // 弹幕与独立封面：两者互不依赖，失败只告警跳过该项
+    internal static async Task WriteAsync(DownloadSession session, string savePath, PagePlan plan, CancellationToken ct = default)
+    {
+        if (plan.Danmaku)
+        {
+            try
+            {
+                await RetryAsync(
+                    async ( ) => await DownloadDanmakuAsync(session, savePath, ct),
+                    session.Options.MaxRetry, "弹幕", ct, ex => PageDownload.ShouldRetry(ex, ct));
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                LogWarn($"弹幕下载失败，已跳过：{ex.Message}");
+            }
+        }
+
+        if (plan.Cover)
+        {
+            await DownloadCoverAsync(session, savePath, ct);
+        }
+    }
+
+    // 独立封面（c）落输出目录；非必要项，独立重试，耗尽仅跳过
+    private static async Task DownloadCoverAsync(DownloadSession session, string savePath, CancellationToken ct)
+    {
+        var (_, _, pageCtx, _, downloadConfig, sink) = session;
+        var coverPath = Path.ChangeExtension(savePath, Path.GetExtension(pageCtx.CoverUrl));
+        try
+        {
+            await RetryAsync(
+                async ( ) => await DownloadFileAsync(pageCtx.CoverUrl, coverPath, downloadConfig, ct),
+                session.Options.MaxRetry, "封面", ct, ex => PageDownload.ShouldRetry(ex, ct));
+            // 封面 URL 为空时 DownloadFileAsync 直接返回不写文件，不应当作已保存回报
+            if (!string.IsNullOrEmpty(pageCtx.CoverUrl))
+            {
+                sink.Saved?.Invoke(coverPath);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            LogWarn($"封面下载失败，已跳过：{ex.Message}");
+        }
+    }
+
+    // 字幕用页级模板命名：与所选画质无关，各语言靠语言段区分
+    private static void MoveSubtitleToOutput(Subtitle s, WorkContext ctx, PageContext pageCtx)
     {
         var outSubPath = SavePath.Build(ctx, pageCtx, null, null);
-        // 产物扩展名随混流方式/内容集：纯音频与 mkv 容器须与混流产物一致，否则字幕挂在 .mp4 基底
-        outSubPath = MuxFinish.ToOutputPath(outSubPath, ctx.Run.Mux, !audioOnly);
-
         var outDir = Path.GetDirectoryName(outSubPath);
         if (!string.IsNullOrEmpty(outDir))
         {
@@ -186,17 +173,17 @@ public static class PageAssets
         s.Path = outSubPath;
     }
 
-    internal static async Task<bool> DownloadDanmakuAsync(DownloadSession session, string savePath, CancellationToken ct = default)
+    // 弹幕端点 comment.bilibili.com 无论是否携带 Accept-Encoding 都强制返回 deflate 压缩内容
+    //（bilibili-API-collect/docs/danmaku/danmaku_xml.md），必须经带自动解压的 AppHttpClient 获取
+    // 通用下载器为媒体流关闭了自动解压，aria2c 亦无解压能力，二者写入的都是压缩原始字节
+    // 空响应表示该视频没有弹幕，不写文件
+    private static async Task DownloadDanmakuAsync(DownloadSession session, string savePath, CancellationToken ct)
     {
-        var (myOption, ctx, pageCtx, _, _, _) = session;
+        var (_, ctx, pageCtx, _, _, _) = session;
         var p = pageCtx.Page;
         var danmakuXmlPath = Path.ChangeExtension(savePath, ".xml");
         var danmakuAssPath = Path.ChangeExtension(savePath, ".ass");
 
-        // comment.bilibili.com 的 XML 端点无论是否携带 Accept-Encoding 都强制返回 deflate 压缩内容
-        //（bilibili-API-collect/docs/danmaku/danmaku_xml.md），必须经带自动解压的 AppHttpClient 获取
-        // 通用下载器为媒体流关闭了自动解压，aria2c 亦无解压能力，二者写入的都是压缩原始字节
-        // 空响应即该视频没有弹幕，不写入
         if (!File.Exists(danmakuXmlPath))
         {
             Log("正在下载 XML 弹幕文件...");
@@ -241,15 +228,5 @@ public static class PageAssets
         {
             File.Delete(danmakuXmlPath);
         }
-
-        // 仅有弹幕（d）而无音视频时，弹幕写入即中止；有音视频则继续走下载流程
-        if (myOption.Content.HasAny(DownloadContent.Audio | DownloadContent.Video))
-        {
-            return false;
-        }
-
-        MuxFinish.TryDeleteEmptyDir(pageCtx.TempDir);
-
-        return true;
     }
 }

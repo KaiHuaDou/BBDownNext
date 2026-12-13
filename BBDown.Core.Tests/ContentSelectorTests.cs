@@ -331,48 +331,6 @@ public class ContentSelectorTests
         Assert.Empty(list);
     }
 
-    // ---- 链路产出判定（DASH / FLV 共用谓词） ----
-
-    [Theory]
-    [InlineData("av", false)]
-    [InlineData("avd", false)]
-    [InlineData("d", true)]
-    [InlineData("c", true)]
-    [InlineData("s", true)]
-    [InlineData("o", true)]
-    [InlineData("dc", true)]
-    public void IsAssetOnly_WithoutAudioVideo_True(string content, bool expected)
-    {
-        Assert.Equal(expected, ContentSelector.FromNormalizedString(content).IsAssetOnly( ));
-    }
-
-    // 弹幕步骤在封面步骤之前执行：选了封面就不能在弹幕处中止，否则 -get cd 静默丢封面。
-    // 只有既无音视频、又无封面待产出时才可在此中止（-get d）
-    [Theory]
-    [InlineData("d", true)]
-    [InlineData("do", true)]
-    [InlineData("c", false)]
-    [InlineData("dc", false)]
-    [InlineData("ad", false)]
-    [InlineData("avd", false)]
-    public void IsAssetOnlyAfterCover_CoverPending_KeepsRunning(string content, bool expected)
-    {
-        Assert.Equal(expected, ContentSelector.FromNormalizedString(content).IsAssetOnlyAfterCover( ));
-    }
-
-    [Theory]
-    [InlineData("av", true)]
-    [InlineData("avc", true)]
-    [InlineData("d", true)]
-    [InlineData("c", true)]
-    [InlineData("s", false)]
-    [InlineData("o", false)]
-    [InlineData("", false)]
-    public void HasChainWork_ChainProducibleFlagPresent_True(string content, bool expected)
-    {
-        Assert.Equal(expected, ContentSelector.FromNormalizedString(content).HasChainWork( ));
-    }
-
     // ---- 资源类型 → 内容适用域（ModeOf 为纯函数，CLI 与 serve 共用判定点） ----
 
     public static TheoryData<ResourceId, ContentMode> ModeOfCases => new( )

@@ -1,29 +1,19 @@
 namespace BBDown.Core.Download;
 
-// Aborted 为 true 表示该分 P 应立即结束（不产出 SavePath）
-// Preview 为 true 表示产出的是充电试看片段，不应写入归档记录
+// NoProduct 为 true 表示本分 P 没有产出可归档的媒体成品：--info-only、无轨道、跳过已存在、--mux none、混流失败、纯附属产物
+// 纯附属产物返回它时文件已写出，但不记归档；Preview 为 true 表示产出的是充电试看片段，同样不记归档
 public readonly record struct PageOutcome(
-    bool Aborted,
+    bool NoProduct,
     string SavePath,
-    bool Selected,
-    bool Preview = false,
-    int VIndex = 0,
-    int AIndex = 0)
+    bool Preview = false)
 {
-    public static PageOutcome Abort(TrackSelection selection)
+    public static PageOutcome None( )
     {
-        return new(true, "", selection.Selected, VIndex: selection.VIndex, AIndex: selection.AIndex);
+        return new(true, "");
     }
 
-    public static PageOutcome Done(string savePath, TrackSelection selection)
+    public static PageOutcome Done(string savePath)
     {
-        return new(false, savePath, selection.Selected, VIndex: selection.VIndex, AIndex: selection.AIndex);
+        return new(false, savePath);
     }
-}
-
-// 交互选轨状态：Selected 表示已手动选过，VIndex/AIndex 为所选序号
-// 下载失败重试时随 PageOutcome 回传恢复，否则重进 RunAsync 会静默落回第 0 条轨道
-public readonly record struct TrackSelection(bool Selected, int VIndex, int AIndex)
-{
-    public static readonly TrackSelection Default = new(false, 0, 0);
 }

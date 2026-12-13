@@ -114,12 +114,12 @@
 
 ### 2.7 充电专属试看识别
 
-- **判定**（`BBDown.Core/Media/PageDownload.cs`：`IsTruncatedPreview`）：双条件——稿件 `is_upower_exclusive == true`（稿件属性，与账号无关）**且** playurl 下发时长 `actual < full * 0.9` 且 `full - actual >= 30`（秒）。30 秒下限用于避开 `timelength`(ms) 与 `duration`(整秒) 的固有封装误差。
+- **判定**（`BBDown.Core/Media/PageDownload.cs`：`IsTruncatedPreview` / `ApplyPreview`）：双条件——稿件 `is_upower_exclusive == true`（稿件属性，与账号无关）**且** playurl 下发时长 `actual < full * 0.9` 且 `full - actual >= 30`（秒）。30 秒下限用于避开 `timelength`(ms) 与 `duration`(整秒) 的固有封装误差。判定只在媒体路径执行：纯附属产物（`c` / `d` / `s` / `S` / `o` / `O`）不取播放地址，没有试看标记。
 - **异常与退出码**（`BBDown.Core/Download/ChargedPreviewException.cs`、`BBDown/Program.cs`：`RunApp` / `IsChargedPreviewOnly`）：
-    - 命中且非 `--allow-preview`、非 `--info-only` 且内容集不含 `a` / `v`（仅信息 / 封面 / 弹幕等）时 → 抛 `ChargedPreviewException`，该分 P 跳过。
+    - 命中且非 `--allow-preview`、非 `--info-only` 时 → 抛 `ChargedPreviewException`，该分 P 跳过。
     - 全部所选分 P 均为试看 → 退出码 **2**；混合（部分试看 + 部分真实失败）→ 退出码 **1**（使 2 成为强断言）；`Ctrl+C` → 退出码 **130**。
     - `--allow-preview`：输出文件名末段加 `[试看]` 前缀（`SavePath.ApplyPreviewPrefix`），退出码 0。
-    - 信息/封面/弹幕模式仅提示，不中止。
+    - `--info-only` 仅提示，不中止。
 - **重试排除**：`ShouldRetry` 明确将 `ChargedPreviewException` 排除在可重试之外（充电权限不会因重试改变）。
 - **逐项重试**：每个下载项独立重试（`--max-retry`，默认额外 3 次），非必要项（字幕 / 封面 / 弹幕 / 配音 / 评论）耗尽仅跳过该项、必要项（音视频 / 混流）耗尽则该分 P 失败；分 P 之间互不影响。
 

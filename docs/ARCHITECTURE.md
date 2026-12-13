@@ -115,10 +115,12 @@ BBDown/
 │   │   └── SpaceAudioDownload.cs   # 空间音频投稿：AU 列表分页 → 逐条 AudioDownload
 │   │
 │   ├── Media/              # 命名空间 BBDown.Core.Media — 单分 P 下载与封装
-│   │   ├── PageDownload.cs         # 单分 P 下载入口，分派 DASH/FLV (RunAsync / DispatchAsync)
-│   │   ├── DashDownload.cs         # DASH 轨下载 (RunAsync；下载后调用外部后处理，见 TryPostProcessAsync)
-│   │   ├── FlvDownload.cs          # FLV 分段下载与合并 (RunAsync)
-│   │   ├── PageAssets.cs           # 封面/字幕准备、弹幕下载（`PrepareAsync` 现收窄接收 `DownloadSession`）
+│   │   ├── PageDownload.cs         # 单分 P 调度：按 PagePlan 分派媒体路径与附属产物路径
+│   │   ├── PagePlan.cs             # 单分 P 阶段判据（由内容集与 --info-only 派生）
+│   │   ├── PreparedMedia.cs        # 媒体准备结果（PreparedDash / PreparedFlv）
+│   │   ├── DashDownload.cs         # DASH 轨下载（PrepareAsync 选轨与保存路径 / RunAsync 下载与混流）
+│   │   ├── FlvDownload.cs          # FLV 分段下载与合并（PrepareAsync / RunAsync 同 DASH）
+│   │   ├── PageAssets.cs           # 字幕与混流封面准备，弹幕与独立封面写出（WriteAsync）
 │   │   ├── PlayerV2.cs             # x/player/wbi/v2 唯一取数与解析点（章节点 / 充电专属标记 / 字幕清单）
 │   │   ├── CommentDownload.cs      # 评论区导出（按 --comments-formats 写入 json/txt，挂 PageQueue）
 │   │   └── TrackSelect.cs          # 轨道排序、信息打印、交互选轨
@@ -291,8 +293,11 @@ DownloadPipeline.RunAsync (BBDown.Core.Pipeline，三段下载主干，CLI 与 s
   │                            --comments-count>0 时逐分 P 委托内先跑 CommentDownload，按 aid 去重；与视频下载互不干扰）
   │     └─ CommentDownload.RunAsync (WBI 分页抓评论 → 按 --comments-formats 写入 json/txt)
   ▼
-PageDownload.RunAsync / DispatchAsync   (单分 P：封面/字幕准备 → 分派 DASH/FLV)
-  │  ├─ DashDownload.RunAsync   / FlvDownload.RunAsync
+PageDownload.RunAsync   (单分 P：按 PagePlan 分派两条路径)
+  │  ├─ 附属产物路径（不取播放地址）：player（仅 s / S）→ 字幕 → 弹幕 / 独立封面
+  │  ├─ 媒体路径：player + playurl → 混流封面 / 字幕 → 媒体准备 → 弹幕 / 独立封面 → 下载与混流
+  │  │    ├─ DashDownload.PrepareAsync / RunAsync
+  │  │    ├─ FlvDownload.PrepareAsync / RunAsync
   │  │    └─ 下载完成后调用外部后处理（PostProcessClient.TryProcessAsync：调起 --post-process 指定进程，
   │  │       对所有 DASH 轨统一处理，是否加密由处理方判断；成功产物覆盖原轨参与混流，
   │  │       未配置 / 失败 / 超时一律静默保留原文件)
@@ -414,7 +419,7 @@ WEB / TV / APP 三类凭据合并进**同一个 JSON 对象**（字段：`cookie
 ## 8. 字幕 / 弹幕 / 评论 / 文件名
 
 - **字幕 (`SubUtil`)**：已登录账号优先复用 `PlayerV2` 已取得的 `x/player/wbi/v2` 字幕清单（同一分 P 不重复请求该接口），未取到时按 wbi / view / APP gRPC 的顺序重取；**未登录时只能走 APP gRPC**。AI 字幕由内容集 `S` 控制，默认集已包含。
-- **弹幕 (`DanmakuUtil`)**：支持 XML / ASS 两种格式（`--danmaku-formats`），ASS 参数全部硬编码不可配，无去重 / 过滤。
+- **弹幕 (`DanmakuUtil`)**：只依赖 cid，不请求播放地址；支持 XML / ASS 两种格式（`--danmaku-formats`），ASS 参数全部硬编码不可配，无去重 / 过滤。
 - **评论 (`CommentFetcher` / `CommentRenderer` / `CommentWriter` / `CommentDownload`)**：走 `/x/v2/reply/wbi/main`（WBI 签名 + 游标分页），type / oid 参数化：视频稿件 `1/avid`、专栏文章 `12/cvid`、图文动态直接采用 opus/detail 下发的 `basic.comment_type / comment_id_str`（相簿区）。`--comments-count` / `-cn` 默认 `0`（不下载，且需内容集含 `o` / `O` 才真正抓取），`--comments-sort` / `-cs` 选 `hot`/`time`，`--comments-formats` / `-cf` 选 `json`/`txt`（`CommentFormat` 与弹幕格式**两个互不相干的特性，解析逻辑各自独立**）。评论区按 **oid** 绑定、与 cid / 分 P 无关：视频链路挂在 `PageQueue.RunAsync` 逐分 P 委托里用局部 `HashSet` 按 aid 去重，**DASH 与 FLV 两条路径都覆盖**，多 P 同 aid 只抓一次；专栏 / 图文链路由 `OpusDownload` 在 Markdown 写入前导出，产物齐全则跳过抓取。写入统一经 `CommentWriter`（`.comments.json` / `.comments.txt` 与 Markdown / 视频产物同名）。默认只保留一级评论内联的最多 3 条楼中楼预览，内容集含 `O`（`-g O`）才额外翻页抓全。抓取失败一律降级为「拿到多少算多少」（专栏链路整体重试耗尽后只告警，不影响 Markdown 导出），只有 WBI 签名错误（`-403`）才抛异常——评论下载与视频 / 专栏下载互不干扰。
 - **文件名 (`FileNameUtil`)**：按 **UTF-8 字节数截断，上限 200 字节**（约 66 个汉字），避免过长路径；变量支持自定义日期格式 `<publishDate:yyyyMMdd>` / `<videoDate:格式>`。
 

@@ -6,6 +6,22 @@
 
 本文件的内容基于对代码实际差异的比对（而非提交信息），以准确反映用户可见的行为变化。
 
+## [v2.3.3]
+
+### 修复
+
+- **纯附属产物与播放地址解耦**
+    - `-g d` / `-g c` / `-g s` / `-g o` 只请求各自的接口；取不到播放地址（大会员、付费、区域限制等）时仍写出产物，分 P 记为成功
+    - `-g C` / `-g m` 单独使用时只给出不生效警告，不解析播放地址，也不留下临时封面
+
+### 变更
+
+- **分 P 阶段按依赖划分**
+    - 新增 `PagePlan` 推导各阶段开关，DASH / FLV 拆出准备与下载两段，弹幕与独立封面统一由 `PageAssets.WriteAsync` 写出
+    - FLV 源纯附属产物的文件名中清晰度相关变量为空，与 DASH 一致
+    - 纯附属产物任务跳过轨道表打印与 `--interactive-quality` 交互
+    - 充电试看视频的纯附属产物任务取消输出「当前仅输出信息/封面/弹幕，不受影响」；`--info-only` 的提示改为「当前仅输出信息，不受影响」
+
 ## [v2.3.2]
 
 ### 修复
@@ -933,3 +949,4 @@
 [v2.3.0]: https://github.com/KaiHuaDou/BBDownNext/compare/v2.2.2...v2.3.0
 [v2.3.1]: https://github.com/KaiHuaDou/BBDownNext/compare/v2.3.0...v2.3.1
 [v2.3.2]: https://github.com/KaiHuaDou/BBDownNext/compare/v2.3.1...v2.3.2
+[v2.3.3]: https://github.com/KaiHuaDou/BBDownNext/compare/v2.3.2...v2.3.3

@@ -23,7 +23,7 @@ public static class PathLock
         }
     }
 
-    private static readonly Dictionary<string, Entry> Entries = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, Entry> Entries = [with(StringComparer.Ordinal)];
     private static readonly Lock Gate = new( );
 
     /// <summary>当前登记的路径数。空闲时应为 0</summary>

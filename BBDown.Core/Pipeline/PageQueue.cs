@@ -134,7 +134,7 @@ internal static class PageQueue
 
         // 只有完整成功（含混流）才记归档；半截失败/中止不应标记为已下载
         // 试看片段同样不记，否则用户日后拿到充电权限重跑会被 CheckArchive 静默跳过
-        if (myOption.SaveArchivesToFile && !outcome.Aborted && !outcome.Preview && !string.IsNullOrWhiteSpace(outcome.SavePath))
+        if (myOption.SaveArchivesToFile && !outcome.NoProduct && !outcome.Preview && !string.IsNullOrWhiteSpace(outcome.SavePath))
         {
             ArchiveLog.SaveArchive(p.Aid, p.Cid, outcome.SavePath);
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -20,82 +21,159 @@ public static class PageDownload
 {
     internal static async Task<PageOutcome> RunAsync(Page p, DownloadRequest myOption, WorkContext ctx, List<Page> selectedPagesInfo, PipelineSink sink = default, CancellationToken ct = default)
     {
+        var plan = new PagePlan(myOption.Content, myOption.OnlyShowInfo);
         var pageCtx = BuildPageContext(p, ctx, selectedPagesInfo);
-        List<Subtitle> subtitleInfo = [];
-        var selection = TrackSelection.Default;
-        var outcome = PageOutcome.Abort(TrackSelection.Default);
+        return plan.Resolve
+            ? await RunMediaAsync(p, myOption, ctx, pageCtx, plan, sink, ct)
+            : await RunAssetsAsync(p, myOption, ctx, pageCtx, plan, sink, ct);
+    }
 
+    // 附属产物路径：只请求各自接口，不取播放地址，也不打印轨道
+    private static async Task<PageOutcome> RunAssetsAsync(Page p, DownloadRequest myOption, WorkContext ctx, PageContext pageCtx, PagePlan plan, PipelineSink sink, CancellationToken ct)
+    {
+        // 只选了 o / C / m 时没有任何文件要写
+        if (!plan.Assets)
+        {
+            return PageOutcome.None( );
+        }
+
+        // 只有 s / S 需要 player：字幕清单来自该接口，取不到时 SubUtil 按其它候选回退
+        var player = plan.Player
+            ? await PlayerV2.FetchAsync(p.Cid, p.Aid, ctx.Fetch.Cfg, ct)
+            : PlayerMeta.Empty;
+        var session = new DownloadSession(myOption, ctx, pageCtx, [], BuildDownloadConfig(myOption, ctx.Fetch.Cfg, ctx.Run.Tools), sink)
+        {
+            PlayerSubtitles = player.Subtitles,
+        };
+
+        if (plan.Subtitles)
+        {
+            // 返回的字幕清单只供混流内嵌，本路径没有混流
+            _ = await PageAssets.PrepareSubtitlesAsync(session, ct);
+        }
+
+        await PageAssets.WriteAsync(session, SavePath.Build(ctx, pageCtx, null, null), plan, ct);
+        MuxFinish.TryDeleteEmptyDir(pageCtx.TempDir);
+        return PageOutcome.None( );
+    }
+
+    // 媒体路径：解析、选轨、附属产物、下载与混流；playurl 不可用时整 P 失败
+    private static async Task<PageOutcome> RunMediaAsync(Page p, DownloadRequest myOption, WorkContext ctx, PageContext pageCtx, PagePlan plan, PipelineSink sink, CancellationToken ct)
+    {
         // 拉播放信息 + 解析是整 P 的必要前置，单独包一层重试（耗尽则整 P 失败）；试看判定在重试外，充电权限不会因重试改变
         var (playerInfo, parsedResult) = await RetryAsync(async ( ) =>
         {
             var playerTask = PlayerV2.FetchAsync(p.Cid, p.Aid, ctx.Fetch.Cfg, ct);
             var parsedTask = ExtractTracksAsync(ctx.Fetch.FetchedId, p.Aid, p.Cid, p.EpId,
                 myOption.Api, ctx.Run.FirstEncoding, ctx.Fetch.Cfg, ct: ct);
-            var playerInfo = await playerTask;
-            var parsedResult = await parsedTask;
-            return (playerInfo, parsedResult);
+            var info = await playerTask;
+            var result = await parsedTask;
+            return (info, result);
         }, myOption.MaxRetry, $"P{p.Index} 解析", ct, ex => ShouldRetry(ex, ct));
 
-        p.Points = playerInfo.Points;
-        if (p.Points.Count == 0)
-        {
-            p.Points = parsedResult.ExtraPoints;
-        }
-
+        p.Points = playerInfo.Points.Count != 0 ? playerInfo.Points : parsedResult.ExtraPoints;
         if (Config.DebugLog)
         {
             File.WriteAllText(Path.Combine(ctx.Run.WorkDir, $"debug_{DateTime.Now:yyyyMMddHHmmssfff}.json"), parsedResult.RawResponse);
         }
 
-        if (IsTruncatedPreview(playerInfo.UpowerExclusive, p.Dur, parsedResult.Duration))
-        {
-            LogWarn(string.IsNullOrEmpty(playerInfo.UpowerTitle) ? "充电专属视频" : playerInfo.UpowerTitle);
-            LogWarn($"当前账号未充电该 UP 主，只能获取 {FormatTime(parsedResult.Duration, true)} 的试看片段（完整视频 {FormatTime(p.Dur, true)}）", false);
-            // 这三个开关都不产出视频文件，中止反而挡掉用户诊断问题的手段
-            if (myOption.OnlyShowInfo || !myOption.Content.HasAny(DownloadContent.Audio | DownloadContent.Video))
-            {
-                LogWarn("当前仅输出信息/封面/弹幕，不受影响", false);
-            }
-            else if (myOption.AllowPreview)
-            {
-                pageCtx = pageCtx with { IsPreview = true };
-            }
-            else
-            {
-                throw new ChargedPreviewException($"P{p.Index}（{p.Aid}）为充电视频试看片段，已跳过。");
-            }
-        }
+        pageCtx = ApplyPreview(pageCtx, playerInfo, parsedResult, myOption);
 
-        // 先以空字幕占位建好 session（此时 pageCtx 已含最终 IsPreview 标记），再交给 PrepareAsync 填充字幕
+        // 先以空字幕占位建好 session（此时 pageCtx 已含最终 IsPreview 标记），再交给字幕准备填充
         // 播放器接口返回的字幕清单转交字幕链路：默认内容位含字幕，否则同一接口每页要请求两次
         var session = new DownloadSession(myOption, ctx, pageCtx, [], BuildDownloadConfig(myOption, ctx.Fetch.Cfg, ctx.Run.Tools), sink)
         {
             PlayerSubtitles = playerInfo.Subtitles,
         };
-        if (!myOption.OnlyShowInfo)
+
+        if (plan.MuxCover)
         {
-            subtitleInfo = await PageAssets.PrepareAsync(session, ct);
+            await PageAssets.PrepareMuxCoverAsync(session, ct);
         }
 
-        session = session with { Subtitles = subtitleInfo };
-        outcome = await DispatchAsync(parsedResult, session, selection, ct);
+        if (plan.Subtitles)
+        {
+            session = session with { Subtitles = await PageAssets.PrepareSubtitlesAsync(session, ct) };
+        }
+
+        var prepared = await PrepareMediaAsync(parsedResult, session, plan, ct);
+        if (prepared is null)
+        {
+            return PageOutcome.None( );
+        }
+
+        await PageAssets.WriteAsync(session, prepared.SavePath, plan, ct);
+
+        var outcome = prepared switch
+        {
+            PreparedDash dash => await DashDownload.RunAsync(dash, session, ct),
+            PreparedFlv flv => await FlvDownload.RunAsync(flv, session, ct),
+            _ => throw new UnreachableException( ),
+        };
+
+        // 试看片段不写归档，否则用户日后拿到充电权限重跑会被 CheckArchive 静默跳过
         if (pageCtx.IsPreview)
         {
             outcome = outcome with { Preview = true };
         }
 
-        selection = new TrackSelection(outcome.Selected, outcome.VIndex, outcome.AIndex);
-        if (outcome.Aborted)
-        {
-            return outcome;
-        }
-
-        if (!string.IsNullOrWhiteSpace(outcome.SavePath))
+        if (!outcome.NoProduct && !string.IsNullOrWhiteSpace(outcome.SavePath))
         {
             sink.Saved?.Invoke(outcome.SavePath);
         }
 
         return outcome;
+    }
+
+    // 试看判定：充电专属稿件下发明显短于完整时长的片段。--info-only 只提示不中止，
+    // 其余情况按 --allow-preview 决定是否带 [试看] 前缀产出
+    private static PageContext ApplyPreview(PageContext pageCtx, PlayerMeta playerInfo, ParsedResult parsedResult, DownloadRequest myOption)
+    {
+        var p = pageCtx.Page;
+        if (!IsTruncatedPreview(playerInfo.UpowerExclusive, p.Dur, parsedResult.Duration))
+        {
+            return pageCtx;
+        }
+
+        LogWarn(string.IsNullOrEmpty(playerInfo.UpowerTitle) ? "充电专属视频" : playerInfo.UpowerTitle);
+        LogWarn($"当前账号未充电该 UP 主，只能获取 {FormatTime(parsedResult.Duration, true)} 的试看片段（完整视频 {FormatTime(p.Dur, true)}）", false);
+        if (myOption.OnlyShowInfo)
+        {
+            LogWarn("当前仅输出信息，不受影响", false);
+            return pageCtx;
+        }
+
+        if (myOption.AllowPreview)
+        {
+            return pageCtx with { IsPreview = true };
+        }
+
+        throw new ChargedPreviewException($"P{p.Index}（{p.Aid}）为充电视频试看片段，已跳过。");
+    }
+
+    // 解析结果 → DASH / FLV 的媒体准备；两者都不命中说明响应正常但没有轨道
+    private static async Task<PreparedMedia?> PrepareMediaAsync(ParsedResult parsedResult, DownloadSession session, PagePlan plan, CancellationToken ct)
+    {
+        if ((parsedResult.VideoTracks.Count != 0 || parsedResult.AudioTracks.Count != 0) && parsedResult.Clips.Count == 0)
+        {
+            return await DashDownload.PrepareAsync(parsedResult, session, plan, ct);
+        }
+
+        if (parsedResult.Clips.Count != 0 && parsedResult.Dfns.Count != 0)
+        {
+            return await FlvDownload.PrepareAsync(parsedResult, session, plan, ct);
+        }
+
+        // 必须抛异常而非静默返回，否则整个任务以「成功」退出（退出码 0），脚本无法感知失败
+        // 抛出后由外层重试（瞬态限流可自愈）并在重试耗尽后上报为分 P 失败
+        LogError("解析此分 P 失败（使用 --debug 以查看详细信息）");
+        if (parsedResult.RawResponse.Length < 100)
+        {
+            LogError(parsedResult.RawResponse);
+        }
+
+        LogDebug("{0}", parsedResult.RawResponse);
+        throw new InvalidOperationException($"P{session.PageCtx.Page.Index} 解析此分 P 失败（未解析到任何音视频轨道）");
     }
 
     // 只有用户真的取消了（ct 已请求取消）才判定为取消；HttpClient 超时等瞬态故障被包装成
@@ -201,30 +279,5 @@ public static class PageDownload
             Aria2cPath = tools.Aria2c,
             Cookie = cfg.Cookie,
         };
-    }
-
-    private static async Task<PageOutcome> DispatchAsync(ParsedResult parsedResult, DownloadSession session, TrackSelection selection, CancellationToken ct = default)
-    {
-        if ((parsedResult.VideoTracks.Count != 0 || parsedResult.AudioTracks.Count != 0) && parsedResult.Clips.Count == 0)
-        {
-            return await DashDownload.RunAsync(parsedResult, session, selection, ct);
-        }
-
-        if (parsedResult.Clips.Count != 0 && parsedResult.Dfns.Count != 0)
-        {
-            return await FlvDownload.RunAsync(parsedResult, session, selection, ct);
-        }
-
-        // 两个分支都不命中：响应正常但未解析出任何轨道（风控降级 / 接口变更等）
-        // 必须抛异常而非静默返回 Done，否则整个任务以「成功」退出（退出码 0），脚本无法感知失败
-        // 抛出后由外层重试（瞬态限流可自愈）并在重试耗尽后上报为分 P 失败
-        LogError("解析此分 P 失败（使用 --debug 以查看详细信息）");
-        if (parsedResult.RawResponse.Length < 100)
-        {
-            LogError(parsedResult.RawResponse);
-        }
-
-        LogDebug("{0}", parsedResult.RawResponse);
-        throw new InvalidOperationException($"P{session.PageCtx.Page.Index} 解析此分 P 失败（未解析到任何音视频轨道）");
     }
 }

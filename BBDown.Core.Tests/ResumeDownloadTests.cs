@@ -53,7 +53,7 @@ public class ResumeDownloadTests
                 resp.Content.Headers.ContentLength = body.Length;
             }
 
-            resp.Headers.TryAddWithoutValidation("ETag", Etag);
+            _ = resp.Headers.TryAddWithoutValidation("ETag", Etag);
             return resp;
         }
 
@@ -94,7 +94,7 @@ public class ResumeDownloadTests
             }
 
             if (RequireClosedRange
-                && (request.Headers.Range is null || request.Headers.Range.Ranges.Any(range => range.From is null || range.To is null)))
+                && (request.Headers.Range?.Ranges.Any(range => range.From is null || range.To is null) != false))
             {
                 await Delay( );
                 return new HttpResponseMessage(HttpStatusCode.Forbidden);
@@ -116,7 +116,7 @@ public class ResumeDownloadTests
                 Content = new ByteArrayContent(slice),
             };
             resp.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
-            resp.Headers.TryAddWithoutValidation("ETag", Etag);
+            _ = resp.Headers.TryAddWithoutValidation("ETag", Etag);
             resp.Content.Headers.ContentRange = new System.Net.Http.Headers.ContentRangeHeaderValue(start, end, Data.Length);
             return resp;
         }
@@ -149,7 +149,7 @@ public class ResumeDownloadTests
                 if (current >= releaseAt && !released)
                 {
                     released = true;
-                    release.TrySetResult( );
+                    _ = release.TrySetResult( );
                 }
             }
 
@@ -160,14 +160,14 @@ public class ResumeDownloadTests
                 if (range is null || range.From is null)
                 {
                     var full = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(data) };
-                    full.Headers.TryAddWithoutValidation("ETag", Etag);
+                    _ = full.Headers.TryAddWithoutValidation("ETag", Etag);
                     return full;
                 }
 
                 var from = range.From.Value;
                 var to = range.To ?? data.Length - 1;
                 var resp = new HttpResponseMessage(HttpStatusCode.PartialContent) { Content = new ByteArrayContent(data[(int) from..((int) to + 1)]) };
-                resp.Headers.TryAddWithoutValidation("ETag", Etag);
+                _ = resp.Headers.TryAddWithoutValidation("ETag", Etag);
                 resp.Content.Headers.ContentRange = new System.Net.Http.Headers.ContentRangeHeaderValue(from, to, data.Length);
                 return resp;
             }
@@ -323,7 +323,7 @@ public class ResumeDownloadTests
         {
             var dest = Path.Combine(dir.FullPath, "video.mp4");
             using var handler = new ServingHandler { FailureStatus = HttpStatusCode.InternalServerError };
-            await Assert.ThrowsAsync<HttpRequestException>(( ) =>
+            _ = await Assert.ThrowsAsync<HttpRequestException>(( ) =>
                 WithDownloadStub(handler, ( ) => DownloadUtil.DownloadAsync(
                     "https://upos-sz.bilivideo.com/x.m4s", dest, new DownloadConfig( ), ct: CancellationToken.None)));
         }
@@ -341,7 +341,7 @@ public class ResumeDownloadTests
             using var handler = new ServingHandler(50) { Data = data };
             using var cts = new CancellationTokenSource( );
             cts.CancelAfter(80);
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(( ) =>
+            _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(( ) =>
                 WithDownloadStub(handler, ( ) => DownloadUtil.DownloadAsync(
                     "https://upos-sz.bilivideo.com/x.m4s", dest, new DownloadConfig( ), ct: cts.Token)));
         }
@@ -417,7 +417,7 @@ public class ResumeDownloadTests
         {
             var dest = Path.Combine(dir.FullPath, "video.mp4");
             using var handler = new ServingHandler { FailureStatus = HttpStatusCode.Forbidden };
-            await Assert.ThrowsAsync<HttpRequestException>(( ) =>
+            _ = await Assert.ThrowsAsync<HttpRequestException>(( ) =>
                 WithDownloadStub(handler, ( ) => DownloadUtil.DownloadAsync(
                     "https://upos-sz-mirrorcoso1.bilivideo.com/x.m4s", dest, new DownloadConfig( ),
                     fallbackUrl: "https://upos-sz-mirrorcoso1.bilivideo.com/x.m4s", ct: CancellationToken.None)));
@@ -442,7 +442,7 @@ public class ResumeDownloadTests
                 ct: CancellationToken.None));
 
             Assert.True(File.ReadAllBytes(dest).SequenceEqual(data));
-            Assert.All(handler.Requests, r => Assert.Matches(@"bytes=\d+-\d+$", r.Range!));
+            Assert.All(handler.Requests, r => Assert.Matches(@"bytes=\d+-\d+$", r.Range));
         }
     }
 
