@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace BBDown.Core.Tests;
 
@@ -207,5 +208,53 @@ public class DanmakuUtilTests
     private static string[] ParseAttrs(string p)
     {
         return p.Split(',');
+    }
+
+    // 完整模式的弹幕只在内存里，XML 产物由回写得到：写出的文件必须能被解析路径读回同构数据
+    [Fact]
+    public async Task SaveAsXmlAsync_WritesXmlThatParsesBack( )
+    {
+        DanmakuUtil.DanmakuItem[] items =
+        [
+            new(["12.34", "1", "25", "16777215", "1600000000", "0", "abc", "123"], "正常<&>弹幕"),
+        ];
+        var stream = new MemoryStream( );
+
+        await DanmakuUtil.SaveAsXmlAsync(items, stream, TestContext.Current.CancellationToken);
+
+        var back = Assert.Single(DanmakuUtil.ParseXml(new MemoryStream(stream.ToArray( )))!);
+        Assert.Equal("正常<&>弹幕", back.Content);
+        Assert.Equal("12.34,1,25,16777215,1600000000,0,abc,123", back.P);
+    }
+
+    // 控制字符非法、代理对合法：只替换非法字符，一条脏弹幕不能毁掉整份文件
+    [Fact]
+    public async Task SaveAsXmlAsync_ReplacesControlChar( )
+    {
+        var back = await WriteAndParseAsync("😀\u0001弹幕");
+
+        Assert.Equal("😀\uFFFD弹幕", back.Content);
+    }
+
+    // 孤立代理项在 UTF-16 里是合法 string，XML 不允许：构造时给值，避免用例序列化非法字符
+    [Fact]
+    public async Task SaveAsXmlAsync_ReplacesLoneSurrogate( )
+    {
+        var back = await WriteAndParseAsync(new string(['\uD800', 'x']));
+
+        Assert.Equal(new string(['\uFFFD', 'x']), back.Content);
+    }
+
+    private static async Task<DanmakuUtil.DanmakuItem> WriteAndParseAsync(string content)
+    {
+        DanmakuUtil.DanmakuItem[] items =
+        [
+            new(["1", "1", "25", "16777215", "1600000000", "0", "abc", "1"], content),
+        ];
+        var stream = new MemoryStream( );
+
+        await DanmakuUtil.SaveAsXmlAsync(items, stream, TestContext.Current.CancellationToken);
+
+        return Assert.Single(DanmakuUtil.ParseXml(new MemoryStream(stream.ToArray( )))!);
     }
 }

@@ -8,6 +8,8 @@ public class PagePlanTests
     // 内容集 × --info-only → 各阶段开关。--info-only 下产物开关全为 false，只解析
     [Theory]
     [InlineData("d", false, false, false, false, false, true, false, false, true)]
+    [InlineData("D", false, false, false, false, false, true, false, false, true)]
+    [InlineData("aD", false, true, true, true, false, true, false, false, true)]
     [InlineData("c", false, false, false, false, false, false, true, false, true)]
     [InlineData("s", false, false, false, true, true, false, false, false, true)]
     [InlineData("S", false, false, false, true, true, false, false, false, true)]
@@ -38,5 +40,18 @@ public class PagePlanTests
         Assert.Equal(cover, plan.Cover);
         Assert.Equal(muxCover, plan.MuxCover);
         Assert.Equal(assets, plan.Assets);
+    }
+
+    [Theory]
+    [InlineData("d", false)]
+    [InlineData("D", true)]
+    [InlineData("dD", true)]
+    [InlineData("aD", true)]
+    [InlineData("av", false)]
+    public void FullDanmaku_ContentFlags_ReturnExpected(string content, bool full)
+    {
+        var plan = new PagePlan(ContentSelector.FromNormalizedString(content), false);
+
+        Assert.Equal(full, plan.FullDanmaku);
     }
 }

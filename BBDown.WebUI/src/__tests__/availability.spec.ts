@@ -162,10 +162,13 @@ describe('contentWarnings', () => {
 
   it('选了弹幕格式但内容未勾选弹幕时警告', () => {
     expect(contentWarnings({ ...base, danmakuFormats: 'xml' })).toContain(
-      '已选择弹幕格式，但内容未勾选弹幕（d），弹幕不会下载'
+      '已选择弹幕格式，但内容未勾选弹幕（d / D），弹幕不会下载'
     )
     expect(contentWarnings({ ...base, content: 'avd', danmakuFormats: 'xml,ass' })).not.toContain(
-      '已选择弹幕格式，但内容未勾选弹幕（d），弹幕不会下载'
+      '已选择弹幕格式，但内容未勾选弹幕（d / D），弹幕不会下载'
+    )
+    expect(contentWarnings({ ...base, content: 'avD', danmakuFormats: 'xml,ass' })).not.toContain(
+      '已选择弹幕格式，但内容未勾选弹幕（d / D），弹幕不会下载'
     )
   })
 

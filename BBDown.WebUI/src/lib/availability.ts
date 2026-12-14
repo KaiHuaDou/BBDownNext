@@ -132,8 +132,8 @@ export function contentWarnings(input: ContentWarnInput): string[] {
       warnings.push('封面嵌入（C）与嵌入元数据（m）需要同时勾选音频与视频才会生效')
     }
 
-    if (!has('d') && input.danmakuFormats.length > 0) {
-      warnings.push('已选择弹幕格式，但内容未勾选弹幕（d），弹幕不会下载')
+    if (!has('d') && !has('D') && input.danmakuFormats.length > 0) {
+      warnings.push('已选择弹幕格式，但内容未勾选弹幕（d / D），弹幕不会下载')
     }
   }
 

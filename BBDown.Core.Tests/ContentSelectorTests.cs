@@ -234,6 +234,50 @@ public class ContentSelectorTests
         Assert.DoesNotContain(warnings, w => w.Contains("弹幕", System.StringComparison.Ordinal));
     }
 
+    // ---- 完整弹幕 D ----
+
+    [Fact]
+    public void Resolve_FullDanmaku_KeepsFullFlagOnly( )
+    {
+        var flags = Resolve(out var warnings, get: ["D"]);
+        Assert.Empty(warnings);
+        Assert.True(flags.Has(DownloadContent.DanmakuFull));
+        Assert.False(flags.Has(DownloadContent.Danmaku));
+    }
+
+    [Fact]
+    public void Resolve_DanmakuAndFull_KeepsFullOnly( )
+    {
+        var flags = Resolve(out var warnings, get: ["dD"]);
+        Assert.Empty(warnings);
+        Assert.Equal(DownloadContent.DanmakuFull, flags);
+        Assert.Equal("D", ContentSelector.ToNormalizedString(flags));
+    }
+
+    [Fact]
+    public void Resolve_WithoutDanmaku_KeepsFullDanmaku( )
+    {
+        var flags = Resolve(out _, get: ["D"], without: ["d"]);
+        Assert.True(flags.Has(DownloadContent.DanmakuFull));
+    }
+
+    [Fact]
+    public void Resolve_DanmakuFormatsWithFullDanmaku_NoWarning( )
+    {
+        Resolve(out var warnings, get: ["avD"], danmakuFormatsExplicit: true);
+        Assert.DoesNotContain(warnings, w => w.Contains("弹幕", System.StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void DescribeInactive_Audio_FullDanmakuInactive( )
+    {
+        var list = ContentSelector.DescribeInactive(
+            DownloadContent.Audio | DownloadContent.DanmakuFull, ContentMode.Audio);
+
+        var item = Assert.Single(list);
+        Assert.Contains("全部弹幕（D）", item, System.StringComparison.Ordinal);
+    }
+
     // ---- 规范化互转 ----
 
     [Theory]

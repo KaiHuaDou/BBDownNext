@@ -117,6 +117,7 @@ internal static class CliOptions
           v：视频
           c：独立封面文件
           d：弹幕
+          D：全部弹幕（逐段拉取，条数远多于 d）
           s：字幕
           S：AI 字幕
           o：评论

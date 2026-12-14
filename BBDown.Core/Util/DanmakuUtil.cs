@@ -72,6 +72,36 @@ public static class DanmakuUtil
         return [.. danmakus];
     }
 
+    /// <summary>
+    /// 按 B 站弹幕 XML 布局写出 <c>&lt;i&gt;</c> 与若干 <c>&lt;d p="..."&gt;</c>。正文与 <c>p</c> 属性先净化，
+    /// 一条含非法字符的弹幕替换字符后照常写出
+    /// </summary>
+    public static Task SaveAsXmlAsync(DanmakuItem[] danmakus, string outputPath, CancellationToken ct = default)
+    {
+        return SaveAsXmlAsync(danmakus, File.Create(outputPath), ct);
+    }
+
+    /// <summary>写到调用方给的流，流由本方法关闭</summary>
+    public static async Task SaveAsXmlAsync(DanmakuItem[] danmakus, Stream output, CancellationToken ct = default)
+    {
+        await using var stream = output;
+        var settings = new XmlWriterSettings { Async = true, Encoding = new UTF8Encoding(false) };
+        await using var writer = XmlWriter.Create(stream, settings);
+        await writer.WriteStartDocumentAsync( );
+        await writer.WriteStartElementAsync(null, "i", null);
+        foreach (var danmaku in danmakus)
+        {
+            ct.ThrowIfCancellationRequested( );
+            await writer.WriteStartElementAsync(null, "d", null);
+            await writer.WriteAttributeStringAsync(null, "p", null, XmlText(danmaku.P));
+            await writer.WriteStringAsync(XmlText(danmaku.Content));
+            await writer.WriteEndElementAsync( );
+        }
+
+        await writer.WriteEndElementAsync( );
+        await writer.WriteEndDocumentAsync( );
+    }
+
     public static async Task SaveAsAssAsync(DanmakuItem[] danmakus, string outputPath, CancellationToken ct = default)
     {
         var sb = new StringBuilder( );
@@ -127,6 +157,31 @@ public static class DanmakuUtil
     {
         return text.Replace("\\", "\\\\").Replace("{", "\\{").Replace("}", "\\}")
             .Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
+    }
+
+    // protobuf 正文可能含 XML 1.0 不允许的控制字符；一条弹幕不能毁掉整份文件，非法字符替换为替换符
+    // 合法的代理对整体保留，孤立代理项同样替换
+    private static string XmlText(string value)
+    {
+        char[]? cleaned = null;
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (XmlConvert.IsXmlChar(value[i]))
+            {
+                continue;
+            }
+
+            if (char.IsSurrogatePair(value, i))
+            {
+                i++;
+                continue;
+            }
+
+            cleaned ??= value.ToCharArray( );
+            cleaned[i] = '\uFFFD';
+        }
+
+        return cleaned is null ? value : new string(cleaned);
     }
 
     // B 站 XML 的颜色是整数 RGB，ASS 的 \c&H...& 却是 BGR 字节序，直接照搬会让红蓝对调
@@ -195,6 +250,7 @@ public static class DanmakuUtil
     {
         public DanmakuItem(string[] attrs, string content)
         {
+            P = string.Join(',', attrs);
             DanmakuMode = attrs[1] switch
             {
                 "4" => POS_BOTTOM,
@@ -254,6 +310,9 @@ public static class DanmakuUtil
         // 颜色
         public string Timestamp { get; set; } = "";
         // 时间戳
+        // XML 弹幕的 p 属性原文（逗号分隔）：进度,类型,字号,颜色,发送时间,弹幕池,发送者 hash,dmid[,屏蔽等级]
+        // 写出 XML 时直接用原文，避免类型归一后丢失原始取值
+        public string P { get; }
     }
 
     public class DanmakuComparer : IComparer<DanmakuItem>

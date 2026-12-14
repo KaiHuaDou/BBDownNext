@@ -25,7 +25,10 @@ internal readonly record struct PagePlan(DownloadContent Content, bool OnlyShowI
 
     public bool Subtitles => Output && Content.HasAny(DownloadContent.Subtitle | DownloadContent.AiSubtitle);
 
-    public bool Danmaku => Output && Content.Has(DownloadContent.Danmaku);
+    public bool Danmaku => Output && Content.HasAny(DownloadContent.Danmaku | DownloadContent.DanmakuFull);
+
+    // 弹幕来源为分段接口；ContentSelector 已保证 d 与 D 同时存在时只剩 D
+    public bool FullDanmaku => Danmaku && Content.Has(DownloadContent.DanmakuFull);
 
     public bool Cover => Output && Content.Has(DownloadContent.Cover);
 

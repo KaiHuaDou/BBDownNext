@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -110,7 +109,7 @@ public static class PageAssets
             try
             {
                 await RetryAsync(
-                    async ( ) => await DownloadDanmakuAsync(session, savePath, ct),
+                    async ( ) => await DanmakuDownload.RunAsync(session, savePath, plan.FullDanmaku, ct),
                     session.Options.MaxRetry, "弹幕", ct, ex => PageDownload.ShouldRetry(ex, ct));
             }
             catch (OperationCanceledException)
@@ -171,62 +170,5 @@ public static class PageAssets
         File.Move(s.Path, outSubPath, true);
         // 移动后临时路径失效，回写输出路径供混流内嵌与收尾逻辑使用
         s.Path = outSubPath;
-    }
-
-    // 弹幕端点 comment.bilibili.com 无论是否携带 Accept-Encoding 都强制返回 deflate 压缩内容
-    //（bilibili-API-collect/docs/danmaku/danmaku_xml.md），必须经带自动解压的 AppHttpClient 获取
-    // 通用下载器为媒体流关闭了自动解压，aria2c 亦无解压能力，二者写入的都是压缩原始字节
-    // 空响应表示该视频没有弹幕，不写文件
-    private static async Task DownloadDanmakuAsync(DownloadSession session, string savePath, CancellationToken ct)
-    {
-        var (_, ctx, pageCtx, _, _, _) = session;
-        var p = pageCtx.Page;
-        var danmakuXmlPath = Path.ChangeExtension(savePath, ".xml");
-        var danmakuAssPath = Path.ChangeExtension(savePath, ".ass");
-
-        if (!File.Exists(danmakuXmlPath))
-        {
-            Log("正在下载 XML 弹幕文件...");
-            var xml = await HTTPUtil.GetWebSourceAsync($"{BiliApi.DanmakuXml}/{p.Cid}.xml", ctx.Fetch.Cfg, null, ct);
-            if (xml.Length != 0)
-            {
-                var destDir = Path.GetDirectoryName(danmakuXmlPath);
-                if (!string.IsNullOrEmpty(destDir))
-                {
-                    Directory.CreateDirectory(destDir);
-                }
-
-                await File.WriteAllTextAsync(danmakuXmlPath, xml, Encoding.UTF8, ct);
-            }
-        }
-
-        var danmakus = File.Exists(danmakuXmlPath) ? DanmakuUtil.ParseXml(danmakuXmlPath) : null;
-        if (danmakus == null)
-        {
-            if (File.Exists(danmakuXmlPath))
-            {
-                Log("XML 弹幕解析失败");
-                File.Delete(danmakuXmlPath);
-            }
-            else
-            {
-                Log("当前视频没有弹幕");
-            }
-        }
-        else if (danmakus.Length == 0)
-        {
-            Log("当前视频没有弹幕");
-            File.Delete(danmakuXmlPath);
-        }
-        else if (ctx.Run.DownloadDanmakuFormats.Contains(DanmakuFormat.Ass))
-        {
-            Log("正在保存 ASS 弹幕文件...");
-            await DanmakuUtil.SaveAsAssAsync(danmakus, danmakuAssPath, ct);
-        }
-
-        if (!ctx.Run.DownloadDanmakuFormats.Contains(DanmakuFormat.Xml) && File.Exists(danmakuXmlPath))
-        {
-            File.Delete(danmakuXmlPath);
-        }
     }
 }

@@ -27,6 +27,7 @@ public enum DownloadContent
     OpusImage = 1 << 10,   // i：专栏图片
     FrontMatter = 1 << 11, // M：专栏 YAML Frontmatter
     OpusMarkdown = 1 << 12, // A：专栏 Markdown 文件
+    DanmakuFull = 1 << 13, // D：全部弹幕，逐段请求分段接口
 }
 
 /// <summary>内容字符的适用域：字符落在模式域之外时自然失效（debug 提示，不警告）。</summary>
@@ -53,6 +54,7 @@ public static class ContentSelector
         new('v', DownloadContent.Video, "视频"),
         new('c', DownloadContent.Cover, "独立封面"),
         new('d', DownloadContent.Danmaku, "弹幕"),
+        new('D', DownloadContent.DanmakuFull, "全部弹幕"),
         new('s', DownloadContent.Subtitle, "字幕"),
         new('S', DownloadContent.AiSubtitle, "AI 字幕"),
         new('o', DownloadContent.Comments, "评论"),
@@ -94,6 +96,12 @@ public static class ContentSelector
             flags &= ~DownloadContent.Comments;
         }
 
+        // 同时使用 d / D 按 D 处理，不警告；两者产物集合相同，只有取数来源不同
+        if (flags.Has(DownloadContent.Danmaku) && flags.Has(DownloadContent.DanmakuFull))
+        {
+            flags &= ~DownloadContent.Danmaku;
+        }
+
         if (!flags.HasAny(DownloadContent.Audio | DownloadContent.Video)
             && flags.HasAny(DownloadContent.MuxCover | DownloadContent.MuxMetadata))
         {
@@ -112,9 +120,9 @@ public static class ContentSelector
             warnings.Add("已设置评论选项，但内容中未包含 o / O，评论不会下载");
         }
 
-        if (danmakuFormatsExplicit && !flags.Has(DownloadContent.Danmaku))
+        if (danmakuFormatsExplicit && !flags.HasAny(DownloadContent.Danmaku | DownloadContent.DanmakuFull))
         {
-            warnings.Add("已设置 --danmaku-formats，但内容中未包含 d，弹幕不会下载");
+            warnings.Add("已设置 --danmaku-formats，但内容中未包含 d / D，弹幕不会下载");
         }
 
         return flags;

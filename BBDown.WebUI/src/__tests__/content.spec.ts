@@ -7,6 +7,7 @@ describe('content', () => {
     expect(contentFromChecked(new Set(['v', 'a', 'm']))).toBe('avm')
     expect(contentFromChecked(new Set())).toBe('')
     expect(contentFromChecked(new Set(['C', 'S', 'd']))).toBe('dSC')
+    expect(contentFromChecked(new Set(['D', 'd', 's']))).toBe('dDs')
   })
 
   it('由内容字符串求勾选集合', () => {

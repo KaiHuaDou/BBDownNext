@@ -1,0 +1,9 @@
+syntax = "proto2";
+option csharp_namespace = "BBDown.Core.Protobuf";
+
+message DmSegMobileReq {
+    optional int64 pid = 1;
+    optional int64 oid = 2;
+    optional int32 type = 3;
+    optional int64 segmentIndex = 4;
+}

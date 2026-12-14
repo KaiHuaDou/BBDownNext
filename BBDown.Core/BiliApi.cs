@@ -74,6 +74,7 @@ public static class BiliApi
     public const string GrpcPlayView = "https://grpc.biliapi.net/bilibili.app.playurl.v1.PlayURL/PlayView";
     public const string GrpcPgcPlayView = "https://app.bilibili.com/bilibili.pgc.gateway.player.v2.PlayURL/PlayView";
     public const string GrpcDmView = "https://app.biliapi.net/bilibili.community.service.dm.v1.DM/DmView";
+    public const string GrpcDmSegMobile = "https://app.biliapi.net/bilibili.community.service.dm.v1.DM/DmSegMobile";
 
     // 登录
     public const string QrCodeGenerate = "https://passport.bilibili.com/x/passport-login/web/qrcode/generate";

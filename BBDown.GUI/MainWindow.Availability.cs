@@ -204,7 +204,7 @@ public partial class MainWindow
                 warnings.Add("封面嵌入（C）与元数据（m）需同时勾选音频与视频");
             }
 
-            if ((content & DownloadContent.Danmaku) != 0
+            if ((content & (DownloadContent.Danmaku | DownloadContent.DanmakuFull)) != 0
                 && DanmakuXmlCheckBox.IsChecked != true
                 && DanmakuAssCheckBox.IsChecked != true)
             {

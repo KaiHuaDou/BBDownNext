@@ -204,7 +204,11 @@ public static class HTTPUtil
         return JsonDocument.Parse(await GetWebSourceAsync(url, cfg, null, ct));
     }
 
-    public static async Task<byte[]> GetPostResponseAsync(string url, byte[] postData, Dictionary<string, string>? headers = null, CancellationToken ct = default)
+    /// <summary>
+    /// 发 gRPC POST 并按帧原样返回：<c>Status</c> / <c>Message</c> 取自响应头或 trailer，未解析响应体。
+    /// 状态非 0 不视为传输失败——业务状态由调用方判断（分段弹幕以 <c>-304</c> 表示该段无内容）
+    /// </summary>
+    internal static async Task<GrpcReply> PostGrpcAsync(string url, byte[] postData, Dictionary<string, string>? headers = null, CancellationToken ct = default)
     {
         LogDebug("Post to: {0}, data: {1}", Redactor.Text(url), Convert.ToBase64String(postData));
         // 仅对已知无副作用的 gRPC 只读查询做有界重试：PlayView / 弹幕视图均不修改服务端状态
@@ -278,15 +282,17 @@ public static class HTTPUtil
                 var bytes = await HttpTransfer.ReadBodyBytesAsync(response.Content, ct);
 
                 // grpc-status 可能出现在响应头，也可能出现在读完 body 后的 trailer 中
-                var status = ReadGrpcMeta(response, "grpc-status");
-                if (status is not (null or "0"))
-                {
-                    throw new HttpRequestException($"gRPC 返回错误 status={status}: {ReadGrpcMeta(response, "grpc-message") ?? "无错误描述"}");
-                }
-
-                return bytes;
+                return new GrpcReply(ReadGrpcMeta(response, "grpc-status"), ReadGrpcMeta(response, "grpc-message"), bytes);
             }
         }
+    }
+
+    public static async Task<byte[]> GetPostResponseAsync(string url, byte[] postData, Dictionary<string, string>? headers = null, CancellationToken ct = default)
+    {
+        var reply = await PostGrpcAsync(url, postData, headers, ct);
+        return reply.Ok
+            ? reply.Frame
+            : throw new HttpRequestException($"gRPC 返回错误 status={reply.Status}: {reply.Message ?? "无错误描述"}");
     }
 
     private static string? ReadGrpcMeta(HttpResponseMessage response, string name)
@@ -299,4 +305,14 @@ public static class HTTPUtil
 
         return null;
     }
+}
+
+/// <summary>
+/// gRPC 响应：<c>Status</c> / <c>Message</c> 取自 <c>grpc-status</c> 与 <c>grpc-message</c>（缺失时为 null），
+/// <c>Frame</c> 是未经帧解析的响应体
+/// </summary>
+internal readonly record struct GrpcReply(string? Status, string? Message, byte[] Frame)
+{
+    /// <summary>状态缺失或为 0 时视为成功</summary>
+    public bool Ok => Status is null or "0";
 }

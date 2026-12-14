@@ -10,6 +10,7 @@ export const CONTENT_ORDER: ContentItem[] = [
   { ch: 'v', name: '视频' },
   { ch: 'c', name: '独立封面' },
   { ch: 'd', name: '弹幕' },
+  { ch: 'D', name: '全部弹幕' },
   { ch: 's', name: '字幕' },
   { ch: 'S', name: 'AI 字幕' },
   { ch: 'o', name: '评论' },
