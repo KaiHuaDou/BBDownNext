@@ -17,7 +17,7 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Media;
 
-public static class PageDownload
+internal static class PageDownload
 {
     internal static async Task<PageOutcome> RunAsync(Page p, DownloadRequest myOption, WorkContext ctx, List<Page> selectedPagesInfo, PipelineSink sink = default, CancellationToken ct = default)
     {

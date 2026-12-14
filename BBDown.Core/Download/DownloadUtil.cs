@@ -11,7 +11,7 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Download;
 
-public static class DownloadUtil
+internal static class DownloadUtil
 {
     // CMCC 的 CDN 节点不支持 Range/多线程分片，强行并发会整体失败，故对其强制单线程
     private const string CmccCdnMarker = "-cmcc-";

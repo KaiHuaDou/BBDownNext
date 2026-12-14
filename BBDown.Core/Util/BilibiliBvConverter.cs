@@ -5,7 +5,7 @@ using System.Text;
 namespace BBDown.Core.Util;
 
 //code from: https://github.com/Colerar/abv/blob/main/src/lib.rs
-public static class BilibiliBvConverter
+internal static class BilibiliBvConverter
 {
     private const long XOR_CODE = 23442827791579L;
     private const long MASK_CODE = (1L << 51) - 1;

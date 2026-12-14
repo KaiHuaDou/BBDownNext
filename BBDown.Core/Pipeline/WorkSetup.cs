@@ -13,8 +13,15 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Pipeline;
 
+/// <summary>
+/// 运行前装配：工具路径、工作目录与优先级
+/// </summary>
 public static class WorkSetup
 {
+    /// <summary>
+    /// 由请求生成运行配置
+    /// </summary>
+    /// <param name="myOption">下载请求</param>
     public static RunConfig Build(DownloadRequest myOption)
     {
         // 解析外部工具路径（不可变快照，作为 ToolPaths 向下透传，不写进程级静态）

@@ -7,7 +7,7 @@ using static BBDown.Core.Util.JsonUtil;
 namespace BBDown.Core.Opus;
 
 // 段落与节点解析：段落分发（结构探测优先于枚举硬编码）与各类型构造
-public static partial class OpusFetcher
+internal static partial class OpusFetcher
 {
     internal static List<OpusParagraph> ParseParagraphs(JsonElement paras)
     {

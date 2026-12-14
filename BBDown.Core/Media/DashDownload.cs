@@ -17,7 +17,7 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Media;
 
-public static class DashDownload
+internal static class DashDownload
 {
     // 媒体准备：按内容集清轨、排序、打印、交互选轨并确定保存路径；--info-only 打印后中止
     internal static async Task<PreparedDash?> PrepareAsync(ParsedResult parsedResult, DownloadSession session, PagePlan plan, CancellationToken ct = default)

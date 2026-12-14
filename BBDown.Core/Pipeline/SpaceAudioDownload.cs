@@ -26,6 +26,13 @@ public static class SpaceAudioDownload
 
     private readonly record struct SongItem(long AuId, string Author);
 
+    /// <summary>
+    /// 下载空间音频投稿
+    /// </summary>
+    /// <param name="mid">UP 主 mid</param>
+    /// <param name="myOption">下载请求</param>
+    /// <param name="sink">元数据与产物回调</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task RunAsync(long mid, DownloadRequest myOption, PipelineSink sink = default, CancellationToken ct = default)
     {
         var cfg = WorkSetup.ResolveConfig(myOption, ApiType.Web);

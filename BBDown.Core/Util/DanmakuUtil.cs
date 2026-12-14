@@ -11,7 +11,7 @@ using static BBDown.Core.Logger;
 
 namespace BBDown.Core.Util;
 
-public static class DanmakuUtil
+internal static class DanmakuUtil
 {
     private const int MONITOR_WIDTH = 1920;         //渲染字幕时的渲染范围的宽度
     private const int MONITOR_HEIGHT = 1080;        //渲染字幕时的渲染范围的高度
@@ -246,7 +246,7 @@ public static class DanmakuUtil
         }
     }
 
-    public class DanmakuItem
+    internal class DanmakuItem
     {
         public DanmakuItem(string[] attrs, string content)
         {
@@ -315,7 +315,7 @@ public static class DanmakuUtil
         public string P { get; }
     }
 
-    public class DanmakuComparer : IComparer<DanmakuItem>
+    internal class DanmakuComparer : IComparer<DanmakuItem>
     {
         public int Compare(DanmakuItem? x, DanmakuItem? y)
         {

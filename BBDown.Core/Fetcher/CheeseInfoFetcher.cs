@@ -13,7 +13,7 @@ using static BBDown.Core.Util.JsonUtil;
 
 namespace BBDown.Core.Fetcher;
 
-public static class CheeseInfoFetcher
+internal static class CheeseInfoFetcher
 {
     public static async Task<VInfo> FetchAsync(CheeseEp ep, AppConfig cfg, CancellationToken ct = default)
     {

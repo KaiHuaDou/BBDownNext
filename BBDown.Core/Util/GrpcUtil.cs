@@ -5,7 +5,7 @@ using System.IO.Compression;
 
 namespace BBDown.Core.Util;
 
-public static class GrpcUtil
+internal static class GrpcUtil
 {
     /// <summary>
     /// 按 gRPC 帧格式解包：1 字节压缩标志 + 4 字节大端长度 + 报文体

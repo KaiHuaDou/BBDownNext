@@ -11,6 +11,9 @@ namespace BBDown.Core.Util;
 /// </summary>
 public sealed class ApiException(int code, string message) : InvalidOperationException(message)
 {
+    /// <summary>
+    /// 接口外层 code；`0` 表示服务端报成功但缺少 data
+    /// </summary>
     public int Code { get; } = code;
 }
 

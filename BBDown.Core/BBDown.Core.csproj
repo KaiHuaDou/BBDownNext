@@ -4,6 +4,33 @@
         <!-- 主项目的 AOT 配置在 BBDown/Directory.Build.props 里，不覆盖 Core；单独开启才能在编译 Core 时就跑 AOT/Trim 分析器 -->
         <IsAotCompatible>true</IsAotCompatible>
     </PropertyGroup>
+    <PropertyGroup>
+        <IsPackable>true</IsPackable>
+        <PackageId>BBDownNext.Core</PackageId>
+        <Authors>KaiHuaDou</Authors>
+        <Description>哔哩哔哩下载核心：解析、下载、混流、直播录制、登录、字幕与弹幕，可嵌入其他 .NET 项目</Description>
+        <PackageTags>bilibili;downloader;dash;flv;live;bbdown</PackageTags>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/KaiHuaDou/BBDownNext</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/KaiHuaDou/BBDownNext</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageOutputPath>./nupkg</PackageOutputPath>
+        <PublishRepositoryUrl>true</PublishRepositoryUrl>
+        <EmbedUntrackedSources>true</EmbedUntrackedSources>
+        <!-- 585 处缺注释不阻塞构建，按模块分批补 -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);CS1591</WarningsNotAsErrors>
+        <IncludeSymbols>true</IncludeSymbols>
+        <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    </PropertyGroup>
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+    <ItemGroup>
+        <!-- 构建期注入源文件地址；PrivateAssets 防止流到消费方 -->
+        <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
+    </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Downloader" />
         <PackageReference Include="Google.Protobuf" />

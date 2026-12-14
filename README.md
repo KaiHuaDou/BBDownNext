@@ -159,6 +159,7 @@ nilaoda/BBDown 的增强分支，上游已归档。跨平台哔哩哔哩视频�
 
 - 发布版本：[Releases](https://github.com/KaiHuaDou/BBDownNext/releases)
 - 构建版本：[Actions](https://github.com/KaiHuaDou/BBDownNext/actions)
+- .NET 全局工具：`dotnet tool install -g BBDownNext`
 
 Windows 7 使用 `BBDown-win7-x64` 产物，并先安装 [KB3140245](https://support.microsoft.com/help/3140245)（TLS 1.1 / 1.2）。
 

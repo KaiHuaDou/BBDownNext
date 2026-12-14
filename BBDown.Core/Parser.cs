@@ -13,8 +13,23 @@ using static BBDown.Core.Util.JsonUtil;
 
 namespace BBDown.Core;
 
+/// <summary>
+/// 按通道取播放地址并展开轨道与配音
+/// </summary>
 public static class Parser
 {
+    /// <summary>
+    /// 解析指定分 P 的播放地址，返回轨道、分段与配音
+    /// </summary>
+    /// <param name="aidOri">资源标识</param>
+    /// <param name="aid">稿件 aid</param>
+    /// <param name="cid">分 P 的 cid</param>
+    /// <param name="epId">番剧单集 id；非番剧为空串</param>
+    /// <param name="api">解析通道</param>
+    /// <param name="encoding">所需编码；空串时取全部编码</param>
+    /// <param name="cfg">凭据与 host 配置</param>
+    /// <param name="qn">清晰度；`0` 表示默认</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task<ParsedResult> ExtractTracksAsync(ResourceId aidOri, string aid, string cid, string epId, ApiType api, string encoding, AppConfig cfg, string qn = "0", CancellationToken ct = default)
     {
         PlayUrlRequest req = new(aidOri, aid, cid, epId, api, encoding, cfg);

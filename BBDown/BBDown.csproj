@@ -10,8 +10,11 @@
     </PropertyGroup>
     <PropertyGroup>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageId>BBDownNext</PackageId>
         <Description>BBDown 是一个免费且便捷高效的哔哩哔哩下载/解析软件</Description>
         <PackageProjectUrl>https://github.com/KaiHuaDou/BBDownNext</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/KaiHuaDou/BBDownNext</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
         <PackAsTool>true</PackAsTool>
         <IsPackable>true</IsPackable>
         <ToolCommandName>BBDown</ToolCommandName>

@@ -44,7 +44,7 @@ public sealed record MuxRequest(
 /// <summary>
 /// 混流的执行侧：组装入参、起外部进程、失败时清理临时产物。参数构造在 <see cref="MuxArgs"/>
 /// </summary>
-public static class Muxer
+internal static class Muxer
 {
     public static async Task<int> MuxAV(MuxRequest req, CancellationToken ct = default)
     {

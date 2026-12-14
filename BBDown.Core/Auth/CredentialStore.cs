@@ -48,16 +48,28 @@ public static class CredentialStore
         [property: JsonPropertyName("app_ts")] long? AppTs
     );
 
+    /// <summary>
+    /// 读取 WEB Cookie；文件缺失或损坏返回空串
+    /// </summary>
+    /// <param name="dir">凭据目录；空值用 `AppEnv.AppDir`</param>
     public static string LoadWebCookie(string? dir = null)
     {
         return LoadCredential(dir).Cookie ?? "";
     }
 
+    /// <summary>
+    /// 读取 TV 端 access_token；缺失返回空串
+    /// </summary>
+    /// <param name="dir">凭据目录；空值用 `AppEnv.AppDir`</param>
     public static string LoadTvToken(string? dir = null)
     {
         return LoadCredential(dir).TvAccessToken ?? "";
     }
 
+    /// <summary>
+    /// 读取 APP 端 access_token；缺失返回空串
+    /// </summary>
+    /// <param name="dir">凭据目录；空值用 `AppEnv.AppDir`</param>
     public static string LoadAppToken(string? dir = null)
     {
         return LoadCredential(dir).AppAccessToken ?? "";
@@ -75,16 +87,35 @@ public static class CredentialStore
 
     // ── 保存：每次只更新对应字段，合并保留其它字段（核心：单文件合并，互不覆盖）────
 
+    /// <summary>
+    /// 保存 WEB 凭据，只更新传入的字段
+    /// </summary>
+    /// <param name="cookie">完整 Cookie 字符串</param>
+    /// <param name="dir">凭据目录；空值用 `AppEnv.AppDir`</param>
+    /// <param name="refreshToken">刷新令牌；`null` 表示不改动</param>
+    /// <param name="issueTs">凭据签发时间，Unix 秒</param>
     public static Task SaveWebCookie(string cookie, string? dir = null, string? refreshToken = null, long? issueTs = null)
     {
         return SaveCredential(dir, c => c with { Cookie = cookie, RefreshToken = refreshToken, Ts = issueTs });
     }
 
+    /// <summary>
+    /// 保存 TV 端 access_token，其他通道字段保持不变
+    /// </summary>
+    /// <param name="accessToken">TV 端令牌</param>
+    /// <param name="issueTs">签发时间，Unix 秒</param>
+    /// <param name="dir">凭据目录；空值用 `AppEnv.AppDir`</param>
     public static Task SaveTvToken(string accessToken, long? issueTs = null, string? dir = null)
     {
         return SaveCredential(dir, c => c with { TvAccessToken = accessToken, TvTs = issueTs });
     }
 
+    /// <summary>
+    /// 保存 APP 端 access_token，其他通道字段保持不变
+    /// </summary>
+    /// <param name="accessToken">APP 端令牌</param>
+    /// <param name="issueTs">签发时间，Unix 秒</param>
+    /// <param name="dir">凭据目录；空值用 `AppEnv.AppDir`</param>
     public static Task SaveAppToken(string accessToken, long? issueTs = null, string? dir = null)
     {
         return SaveCredential(dir, c => c with { AppAccessToken = accessToken, AppTs = issueTs });

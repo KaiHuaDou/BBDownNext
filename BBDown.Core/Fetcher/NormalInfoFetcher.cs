@@ -15,7 +15,7 @@ using static BBDown.Core.Util.JsonUtil;
 
 namespace BBDown.Core.Fetcher;
 
-public static partial class NormalInfoFetcher
+internal static partial class NormalInfoFetcher
 {
     public static async Task<VInfo> FetchAsync(long aid, AppConfig cfg, CancellationToken ct = default)
     {

@@ -11,7 +11,7 @@ using static BBDown.Core.Util.JsonUtil;
 
 namespace BBDown.Core.Live;
 
-public static class LiveFetcher
+internal static class LiveFetcher
 {
     private const string HttpStream = "http_stream";
     private const string Flv = "flv";

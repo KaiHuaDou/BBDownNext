@@ -18,6 +18,12 @@ namespace BBDown.Core.Pipeline;
 /// </summary>
 public static partial class InputResolver
 {
+    /// <summary>
+    /// 把输入解析为资源标识；短链先展开
+    /// </summary>
+    /// <param name="input">地址或编号</param>
+    /// <param name="cfg">凭据与 host 配置</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task<ResourceId> ResolveIdAsync(string input, Core.AppConfig cfg, CancellationToken ct = default)
     {
         var id = input.StartsWith("http")

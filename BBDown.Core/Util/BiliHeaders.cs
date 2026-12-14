@@ -29,6 +29,9 @@ public static partial class BiliHeaders
     }
 
     // 进程级默认 UA：无配置（登录探测、重定向跟随等）或配置未指定时使用
+    /// <summary>
+    /// 进程级默认 user-agent，启动时随机选定
+    /// </summary>
     public static string UserAgent { get; } = GetRandomUserAgent( );
 
     // 番剧播放页要带 CURRENT_FNVAL 才会吐出 dash 源。只认 /ep123 /ss123 这样完整的路径段
@@ -138,12 +141,22 @@ public static partial class BiliHeaders
     }
 
     // 移动端下载地址带 Referer 会被拒；platform=android_tv_yst 也以 android 开头，一次判定即可
+    /// <summary>
+    /// 下载地址是否来自安卓端（`platform=android*`）
+    /// </summary>
+    /// <param name="url">下载地址</param>
     public static bool IsAndroidPlatformUrl(string url)
     {
         return Uri.TryCreate(url, UriKind.Absolute, out var uri)
                && HttpUtility.ParseQueryString(uri.Query)["platform"]?.StartsWith("android", StringComparison.Ordinal) == true;
     }
 
+    /// <summary>
+    /// 为下载请求补 Referer、user-agent 与 Cookie；安卓端地址不加 Referer
+    /// </summary>
+    /// <param name="request">下载请求</param>
+    /// <param name="url">下载地址</param>
+    /// <param name="cookie">Cookie 字符串</param>
     public static void AddDownloadHeaders(HttpRequestMessage request, string url, string cookie)
     {
         if (!IsAndroidPlatformUrl(url))

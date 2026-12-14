@@ -7,7 +7,7 @@ using static BBDown.Core.Logger;
 
 namespace BBDown.Core.Util;
 
-public static class ArchiveLog
+internal static class ArchiveLog
 {
     private static readonly Lock archiveLock = new( );
 

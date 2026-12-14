@@ -8,43 +8,109 @@ namespace BBDown.Core.Download;
 /// <summary>
 /// 下载内容标记，与 --get / --with / --without 的内容字符一一对应
 /// 命令行按「get ∪ with − without」解析为规范化标志集后存入 <see cref="DownloadRequest.Content"/>
-/// 消费点用 <see cref="Has"/> / <see cref="HasAny"/> 查询
+/// 消费点用 <c>Has</c> / <c>HasAny</c> 查询
 /// </summary>
 [Flags]
 public enum DownloadContent
 {
+    /// <summary>
+    /// 未选择任何内容
+    /// </summary>
     None = 0,
+    /// <summary>
+    /// 音频（`a`）
+    /// </summary>
     Audio = 1 << 0,        // a
+    /// <summary>
+    /// 视频（`v`）
+    /// </summary>
     Video = 1 << 1,        // v
+    /// <summary>
+    /// 独立封面文件（`c`）
+    /// </summary>
     Cover = 1 << 2,        // c：单独下载一个封面图像文件
+    /// <summary>
+    /// 弹幕，取网页采样 XML（`d`）
+    /// </summary>
     Danmaku = 1 << 3,      // d
+    /// <summary>
+    /// 字幕（`s`）
+    /// </summary>
     Subtitle = 1 << 4,     // s
+    /// <summary>
+    /// AI 字幕（`S`）
+    /// </summary>
     AiSubtitle = 1 << 5,   // S
+    /// <summary>
+    /// 评论区前 N 条（`o`）
+    /// </summary>
     Comments = 1 << 6,     // o
+    /// <summary>
+    /// 全部评论，含楼中楼（`O`）
+    /// </summary>
     FullComments = 1 << 7, // O：全部评论
+    /// <summary>
+    /// 封面嵌入视频（`C`）
+    /// </summary>
     MuxCover = 1 << 8,     // C：封面混流进视频文件
+    /// <summary>
+    /// 嵌入元数据（`m`）
+    /// </summary>
     MuxMetadata = 1 << 9,  // m
+    /// <summary>
+    /// 专栏图片（`i`）
+    /// </summary>
     OpusImage = 1 << 10,   // i：专栏图片
+    /// <summary>
+    /// 专栏 YAML Frontmatter（`M`），仅在同时选择 `A` 时生效
+    /// </summary>
     FrontMatter = 1 << 11, // M：专栏 YAML Frontmatter
+    /// <summary>
+    /// 专栏 Markdown 文件（`A`）
+    /// </summary>
     OpusMarkdown = 1 << 12, // A：专栏 Markdown 文件
+    /// <summary>
+    /// 全部弹幕，逐段请求 APP 分段接口（`D`）
+    /// </summary>
     DanmakuFull = 1 << 13, // D：全部弹幕，逐段请求分段接口
 }
 
 /// <summary>内容字符的适用域：字符落在模式域之外时自然失效（debug 提示，不警告）。</summary>
 public enum ContentMode
 {
+    /// <summary>
+    /// 音视频稿件
+    /// </summary>
     Video,
+    /// <summary>
+    /// 专栏与图文
+    /// </summary>
     Opus,
+    /// <summary>
+    /// 直播录制
+    /// </summary>
     Live,
+    /// <summary>
+    /// 音频投稿
+    /// </summary>
     Audio,
+    /// <summary>
+    /// 混合列表，逐项按内容类型分发
+    /// </summary>
     Mixed,
 }
 
 /// <summary>内容字符条目：字符、对应标志与中文名。GUI 内容复选框与警告文案共用此表，避免字符集合多处硬编码。</summary>
 public readonly record struct ContentItem(char Ch, DownloadContent Flag, string Name);
 
+/// <summary>
+/// 内容字符集解析：字符表、默认集与 get ∪ with − without 运算
+/// </summary>
 public static class ContentSelector
 {
+    /// <summary>
+    /// 默认内容字符集 `avmsSCiAM`
+    /// </summary>
     public const string Default = "avmsSCiAM";
 
     /// <summary>字符的唯一规范顺序，同时用于输出、互转、警告文案与 GUI 内容选项；顺序与 CLI 帮助、GUI 面板布局保持一致。</summary>

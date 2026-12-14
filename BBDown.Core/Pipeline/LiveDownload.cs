@@ -16,10 +16,17 @@ namespace BBDown.Core.Pipeline;
 
 /// <summary>
 /// 直播录制编排。与音视频下载链路完全独立：直播没有分 P、没有可枚举的清晰度轨道、没有确定的总大小
-/// 走 WorkContext 那套只会处处不适配。分流点在 <see cref="Program.RunApp"/>
+/// 走 WorkContext 那套只会处处不适配。分流点在 <c>Program.RunApp</c>
 /// </summary>
 public static class LiveDownload
 {
+    /// <summary>
+    /// 录制一个直播间
+    /// </summary>
+    /// <param name="myOption">下载请求</param>
+    /// <param name="target">直播间定位符</param>
+    /// <param name="sink">元数据与产物回调</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task RunAsync(DownloadRequest myOption, LiveTarget target, PipelineSink sink = default, CancellationToken ct = default)
     {
         // 先按输入串占住房间：原样重发同一地址的第二次录制在此就被拒，不进后面的网络请求与文件准备

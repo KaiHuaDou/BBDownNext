@@ -17,12 +17,12 @@ namespace BBDown.Core.Fetcher;
 
 /// <summary>
 /// UP 主空间全部投稿解析
-/// 输入经 InputResolver 统一转为 <see cref="BBDown.Core.Space"/> 后传入 mid，支持三种入口
+/// 输入经 InputResolver 统一转为 <see cref="ResourceId.Space"/> 后传入 mid，支持三种入口
 /// 空间 URL（https://space.bilibili.com/{mid} 及 /upload/video、/video?tid=0 等子路径）、裸 mid、space{mid}
 /// 接口 x/space/wbi/arc/search 只返回 aid，不含 cid 与分 P，故对每条稿件并发回填一次 wbi/view 取 cid 并展开多 P
 /// 摊平为 VInfo.PagesInfo；下游下载链路（PageQueue / PageSelect / SavePath / ArchiveLog）自动按「列表」处理
 /// </summary>
-public static class SpaceListFetcher
+internal static class SpaceListFetcher
 {
     private const int PageSize = 30;
     private const int BackfillConcurrency = 8;   // 与 FavListFetcher 一致；大 UP 触发 -412 风控时改这一处即可

@@ -117,7 +117,7 @@ public static class LiveSignal
 }
 
 // scope 提升为顶层类型：记录 Register 返回的释放行为（按会话标识逐个摘除）
-public sealed class LiveSignalScope(IReadOnlyList<string> sessionIds, CancellationTokenSource cts) : IDisposable
+internal sealed class LiveSignalScope(IReadOnlyList<string> sessionIds, CancellationTokenSource cts) : IDisposable
 {
     private int disposed;
 

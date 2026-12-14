@@ -18,7 +18,7 @@ namespace BBDown.Core.Fetcher;
 /// 稍后再看列表解析
 /// https://www.bilibili.com/watchlater/
 /// </summary>
-public static class WatchLaterFetcher
+internal static class WatchLaterFetcher
 {
     public static async Task<VInfo> FetchAsync(AppConfig cfg, CancellationToken ct = default)
     {

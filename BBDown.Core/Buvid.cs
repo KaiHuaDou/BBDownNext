@@ -12,7 +12,7 @@ namespace BBDown.Core;
 /// buvid3/buvid4/b_nut 设备标识的懒加载缓存。B 站风控（code -352）会核查这些 Cookie，缺失时下载更易被限流
 /// 值由首次 <see cref="InitAsync"/> 从 /x/frontend/finger/spi 拉取；失败则留空，行为与改造前一致（不附加设备标识）
 /// </summary>
-public static class Buvid
+internal static class Buvid
 {
     // 写者只有 InitCoreAsync（拉取完成后），读者是任意线程（BiliHeaders 拼 Cookie、AppHelper 取 buvid 参数）
     // 三个字段都经 Volatile 发布：写在锁外而 InitAsync 的锁不构成跨线程屏障

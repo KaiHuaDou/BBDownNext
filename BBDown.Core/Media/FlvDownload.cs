@@ -16,7 +16,7 @@ using static BBDown.Core.Util.RetryUtil;
 
 namespace BBDown.Core.Media;
 
-public static class FlvDownload
+internal static class FlvDownload
 {
     // 媒体准备：交互 dfn 重解析后排序、替换 host、打印并确定保存路径；--info-only 打印后中止
     internal static async Task<PreparedFlv?> PrepareAsync(ParsedResult parsedResult, DownloadSession session, PagePlan plan, CancellationToken ct = default)

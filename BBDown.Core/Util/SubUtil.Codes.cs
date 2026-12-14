@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace BBDown.Core.Util;
 
 // 字幕语言代码表（lan → ISO 639-2 代码与显示名），数据体量大故独立成 partial 文件
-public static partial class SubUtil
+internal static partial class SubUtil
 {
     // https://i0.hdslb.com/bfs/subtitle/subtitle_lan.json
     private static readonly FrozenDictionary<string, (string Code, string Name)> SubtitleCodes =

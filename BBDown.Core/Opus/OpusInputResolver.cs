@@ -8,11 +8,17 @@ namespace BBDown.Core.Opus;
 /// </summary>
 public readonly record struct OpusTarget(string OpusId, string CvId)
 {
+    /// <summary>
+    /// 是否带专栏 id
+    /// </summary>
     public bool HasCv => !string.IsNullOrEmpty(CvId);
+    /// <summary>
+    /// 是否带图文动态 id
+    /// </summary>
     public bool HasOpus => !string.IsNullOrEmpty(OpusId);
 }
 
-public static class OpusInputResolver
+internal static class OpusInputResolver
 {
     /// <summary>
     /// 把用户输入归一化为专栏地址。识别以下形式

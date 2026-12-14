@@ -24,6 +24,13 @@ public static class SpaceOpusDownload
     // internal 供单测构造断言（TryGetOpus 的 out 形式）
     internal readonly record struct OpusItem(string OpusId, string Title, string Author);
 
+    /// <summary>
+    /// 导出空间图文投稿
+    /// </summary>
+    /// <param name="mid">UP 主 mid</param>
+    /// <param name="myOption">下载请求</param>
+    /// <param name="sink">元数据与产物回调</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task RunAsync(long mid, DownloadRequest myOption, PipelineSink sink = default, CancellationToken ct = default)
     {
         var cfg = await SpaceDynamicFeed.ResolveConfigAsync(myOption, ct);

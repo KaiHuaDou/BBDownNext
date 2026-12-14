@@ -13,7 +13,7 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Fetcher;
 
-public static partial class IntlBangumiInfoFetcher
+internal static partial class IntlBangumiInfoFetcher
 {
     public static async Task<VInfo> FetchAsync(Ep ep, AppConfig cfg, CancellationToken ct = default)
     {

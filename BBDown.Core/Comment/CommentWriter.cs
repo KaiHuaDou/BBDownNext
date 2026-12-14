@@ -18,7 +18,7 @@ namespace BBDown.Core.Comment;
 /// 单个格式写盘失败（如追加后缀后路径越限）只跳过该格式，不阻断其余格式
 /// 不做存在性判断：是否因文件已存在而跳过由调用方在抓取前决定，写盘一律覆盖
 /// </summary>
-public static class CommentWriter
+internal static class CommentWriter
 {
     // JsonSerializerContext 的 Encoder 默认会把中文转成 \u4e2d\u6587，AOT 下必须显式放开转义
     private static readonly CommentJsonContext JsonContext = new(new JsonSerializerOptions

@@ -13,6 +13,9 @@ using static BBDown.Core.Logger;
 
 namespace BBDown.Core.Util;
 
+/// <summary>
+/// 无状态工具：格式化、路径与进程调用
+/// </summary>
 public static partial class Utils
 {
     /// <summary>
@@ -83,6 +86,10 @@ public static partial class Utils
         return (mode & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0;
     }
 
+    /// <summary>
+    /// 把字节数格式化为可读体积
+    /// </summary>
+    /// <param name="fileSize">字节数</param>
     public static string FormatFileSize(double fileSize)
     {
         return fileSize switch
@@ -96,6 +103,11 @@ public static partial class Utils
     }
 
     // delta 为采样周期内新增字节数，seconds 为采样周期时长，折算成每秒速率
+    /// <summary>
+    /// 把速度格式化为可读字符串
+    /// </summary>
+    /// <param name="delta">时间窗口内新增的字节数</param>
+    /// <param name="seconds">时间窗口长度，秒</param>
     public static string FormatSpeed(long delta, double seconds)
     {
         if (seconds <= 0)
@@ -108,6 +120,12 @@ public static partial class Utils
 
     // 汇总进异常 / 日志的条目列表可能达数万项（收藏夹、动态、投稿列表全失败），直接 Join 会形成 MB 级单条消息
     // 只列前 maxShown 项并附总数
+    /// <summary>
+    /// 拼接若干文本并限制显示宽度，超出以省略号结尾
+    /// </summary>
+    /// <param name="items">待拼接的文本</param>
+    /// <param name="separator">分隔符</param>
+    /// <param name="maxShown">最多显示的条目数</param>
     public static string FormatBounded(IEnumerable<string> items, string separator, int maxShown)
     {
         var list = items as IReadOnlyList<string> ?? [.. items];
@@ -117,6 +135,11 @@ public static partial class Utils
     }
 
     // AggregateException.Message 会全量拼接全部内层消息，条数大时同样形成 MB 级文本；此处有界展开
+    /// <summary>
+    /// 把异常展开为单行文案
+    /// </summary>
+    /// <param name="e">异常</param>
+    /// <param name="maxShown">内层异常展开的最大条数</param>
     public static string FormatErrorMessage(Exception e, int maxShown = 100)
     {
         return e is AggregateException aggregate
@@ -124,6 +147,11 @@ public static partial class Utils
             : e.Message;
     }
 
+    /// <summary>
+    /// 把秒数格式化为时分秒
+    /// </summary>
+    /// <param name="time">秒数</param>
+    /// <param name="absolute">是否按绝对时刻输出</param>
     public static string FormatTime(int time, bool absolute = false)
     {
         var ts = TimeSpan.FromSeconds(time);
@@ -140,6 +168,11 @@ public static partial class Utils
     }
 
     // ETA：按已完成比例线性外推剩余时间。比例过低时剩余时间发散，返回 null 表示不显示
+    /// <summary>
+    /// 按已用时间与进度估算剩余时间
+    /// </summary>
+    /// <param name="ratio">进度比例，`0`–`1`</param>
+    /// <param name="elapsed">已用时间</param>
     public static string? FormatEta(double ratio, TimeSpan elapsed)
     {
         if (ratio <= 0.02)
@@ -209,6 +242,11 @@ public static partial class Utils
         }
     }
 
+    /// <summary>
+    /// 按格式串格式化 Unix 秒时间戳
+    /// </summary>
+    /// <param name="ts">Unix 秒</param>
+    /// <param name="format">`DateTime` 格式串</param>
     public static string FormatTimeStamp(long ts, string format)
     {
         try
@@ -271,6 +309,10 @@ public static partial class Utils
     }
 
     // 控制台按 cell 渲染，CJK 等 East Asian Wide 字符占 2 cell；补齐与擦行须按 cell 数计数才擦得干净
+    /// <summary>
+    /// 返回字符串的显示宽度，中日韩字符按 2 计
+    /// </summary>
+    /// <param name="text">待测文本</param>
     public static int CellWidth(string text)
     {
         var cells = 0;

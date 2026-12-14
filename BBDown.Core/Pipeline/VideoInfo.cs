@@ -16,6 +16,9 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Pipeline;
 
+/// <summary>
+/// 取稿件信息、分 P 与账号态
+/// </summary>
 public static class VideoInfo
 {
     // 已续期的 Cookie 集合：每个凭据各享一次续期额度，避免批量下载时每个视频都打 /cookie/info
@@ -29,6 +32,12 @@ public static class VideoInfo
     // 惰性包在键外：GetOrAdd 的工厂可能被并发执行多次，直接存 Task 会重复打 nav
     private static readonly ConcurrentDictionary<string, Lazy<Task<(AccountInfo Info, string Wbi)>>> accountProbes = new( );
 
+    /// <summary>
+    /// 取稿件与分 P；按需续期 Cookie 并复用账号探测结果
+    /// </summary>
+    /// <param name="myOption">下载请求</param>
+    /// <param name="runConfig">运行配置</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task<(DownloadRequest Effective, FetchResult Fetch)> FetchAsync(DownloadRequest myOption, RunConfig runConfig, CancellationToken ct = default)
     {
         var cfg = WorkSetup.ResolveConfig(myOption, myOption.Api);

@@ -24,6 +24,10 @@ public static class LiveQuality
         (80, "流畅"),
     ];
 
+    /// <summary>
+    /// 返回清晰度档位名；未知码值返回数字字符串
+    /// </summary>
+    /// <param name="qn">清晰度码值</param>
     public static string Describe(int qn)
     {
         foreach (var (qn0, name) in Levels)

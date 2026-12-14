@@ -18,6 +18,8 @@ concurrency:
 permissions:
   contents: write
   actions: read
+  # NuGet 可信发布：作业用 GitHub OIDC 令牌换取一小时有效的临时 API key
+  id-token: write
 
 jobs:
   release:
@@ -109,3 +111,30 @@ jobs:
           files: artifacts/*
           tag_name: ${{ env.RELEASE_TAG }}
           generate_release_notes: true
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: "./global.json"
+
+      # 临时 key 一小时失效且只用于一次推送，故放在最后再取
+      - name: NuGet login (trusted publishing)
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push packages to nuget.org
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet nuget push artifacts/*.nupkg \
+            --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate
+          if compgen -G "artifacts/*.snupkg" > /dev/null; then
+            dotnet nuget push artifacts/*.snupkg \
+              --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" \
+              --source https://api.nuget.org/v3/index.json \
+              --skip-duplicate
+          fi

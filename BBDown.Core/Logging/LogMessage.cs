@@ -8,9 +8,21 @@ namespace BBDown.Core.Logging;
 /// </summary>
 public enum LogLevel
 {
+    /// <summary>
+    /// 调试信息
+    /// </summary>
     Debug,
+    /// <summary>
+    /// 一般信息
+    /// </summary>
     Info,
+    /// <summary>
+    /// 警告
+    /// </summary>
     Warn,
+    /// <summary>
+    /// 错误
+    /// </summary>
     Error,
 }
 

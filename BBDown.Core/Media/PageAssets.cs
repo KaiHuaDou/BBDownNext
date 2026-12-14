@@ -15,7 +15,7 @@ using static BBDown.Core.Util.RetryUtil;
 
 namespace BBDown.Core.Media;
 
-public static class PageAssets
+internal static class PageAssets
 {
     // 混流封面（C）落共享封面文件供 MuxFinish 嵌进视频；非必要项，独立重试，耗尽仅跳过
     internal static async Task PrepareMuxCoverAsync(DownloadSession session, CancellationToken ct = default)

@@ -7,7 +7,7 @@ namespace BBDown.Core.Opus;
 /// 保证「下载后的本地相对路径」能正确回填进 Markdown
 /// 规则：协议相对 // 补全 https；http 升 https；剥掉文件名段里的 @ 格式化后缀以拿到原图（加 @ 会得到重编码图）
 /// </summary>
-public static class OpusImageUtil
+internal static class OpusImageUtil
 {
     /// <summary>协议补全：协议相对 // 补全 https，http 升 https，其余原样返回。</summary>
     public static string NormalizeProtocol(string url)

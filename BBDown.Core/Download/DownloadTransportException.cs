@@ -7,9 +7,12 @@ namespace BBDown.Core.Download;
 /// </summary>
 public sealed class DownloadTransportException : Exception
 {
+    /// <inheritdoc/>
     public DownloadTransportException( ) { }
 
+    /// <inheritdoc/>
     public DownloadTransportException(string message) : base(message) { }
 
+    /// <inheritdoc/>
     public DownloadTransportException(string message, Exception innerException) : base(message, innerException) { }
 }

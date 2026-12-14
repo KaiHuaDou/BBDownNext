@@ -17,7 +17,7 @@ using static BBDown.Core.Util.HTTPUtil;
 
 namespace BBDown.Core.Util;
 
-public static partial class SubUtil
+internal static partial class SubUtil
 {
     // 表内 region/script 子标签大小写并不统一（en-US 全大写、zh-Hans 首字母大写）
     // 与其在查表前做大小写归一，不如直接用大小写不敏感的字典

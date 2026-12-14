@@ -14,6 +14,14 @@ namespace BBDown.Core.Pipeline;
 /// </summary>
 public static class WorkerDispatcher
 {
+    /// <summary>
+    /// 按资源类型分发到对应下载链路
+    /// </summary>
+    /// <param name="id">资源标识</param>
+    /// <param name="req">下载请求</param>
+    /// <param name="sink">元数据与产物回调</param>
+    /// <param name="workflow">宿主交互上下文</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task RunAsync(ResourceId id, DownloadRequest req, PipelineSink sink, ChannelWorkflowContext? workflow, CancellationToken ct = default)
     {
         switch (id)

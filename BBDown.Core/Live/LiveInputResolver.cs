@@ -11,9 +11,18 @@ public readonly record struct LiveTarget(string RoomId)
     public string SessionId => $"{IdPrefix.Live}{RoomId}";
 }
 
+/// <summary>
+/// 直播间输入识别
+/// </summary>
 public static class LiveInputResolver
 {
+    /// <summary>
+    /// 直播间域名
+    /// </summary>
     public const string LiveHost = "live.bilibili.com";
+    /// <summary>
+    /// 移动端直播间域名
+    /// </summary>
     public const string MobileLiveHost = "m.live.bilibili.com";
 
     /// <summary>

@@ -13,11 +13,19 @@ public static class MessageBus
     private static Action<LogMessage>? handlers;
     private static readonly AsyncLocal<string?> currentScope = new( );
 
+    /// <summary>
+    /// 订阅业务消息；同一委托重复订阅会重复接收
+    /// </summary>
+    /// <param name="handler">消息处理委托，在发射线程内同步调用</param>
     public static void Subscribe(Action<LogMessage> handler)
     {
         handlers += handler;
     }
 
+    /// <summary>
+    /// 取消订阅；未订阅过的委托无效果
+    /// </summary>
+    /// <param name="handler">此前订阅的同一委托</param>
     public static void Unsubscribe(Action<LogMessage> handler)
     {
         handlers -= handler;

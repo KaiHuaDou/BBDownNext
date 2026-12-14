@@ -8,7 +8,7 @@ using static BBDown.Core.Util.JsonUtil;
 namespace BBDown.Core.Opus;
 
 // 文档级解析：article/view（专栏正文）与 opus/detail（图文动态）的 OpusDocument 构造
-public static partial class OpusFetcher
+internal static partial class OpusFetcher
 {
     internal static OpusDocument ParseArticleView(JsonElement data, string cvId, string sourceUrl)
     {

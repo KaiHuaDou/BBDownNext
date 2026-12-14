@@ -5,6 +5,9 @@ using System.Text.Json.Serialization;
 
 namespace BBDown.Core;
 
+/// <summary>
+/// 资源标识：每类输入对应一个子类型，分发时按类型匹配，新增类型须补齐所有分支
+/// </summary>
 [JsonConverter(typeof(ResourceIdJsonConverter))]
 public closed record ResourceId
 {

@@ -8,7 +8,7 @@ using static BBDown.Core.Logger;
 
 namespace BBDown.Core.Util;
 
-public static class RetryUtil
+internal static class RetryUtil
 {
     // 退避上限与 LiveRecorder.Backoff 一致：重试次数较大时避免等待时间无界增长
     private static readonly TimeSpan MaxBackoff = TimeSpan.FromSeconds(16);

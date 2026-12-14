@@ -9,7 +9,7 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Download;
 
-public static partial class CdnHost
+internal static partial class CdnHost
 {
     private const string BACKUP_HOST = "upos-sz-mirrorcoso1.bilivideo.com";
 

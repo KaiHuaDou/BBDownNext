@@ -350,10 +350,10 @@ jobs:
           retention-days: 7
 
   pack:
-    name: Pack .NET tool (nupkg)
+    name: Pack .NET tool and Core library (nupkg)
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -364,13 +364,74 @@ jobs:
           cache: true
           cache-dependency-path: "**/Directory.Packages.props"
 
-      - name: Pack
+      - name: Pack tool
         # IsPackable 解决 Web SDK 默认禁用打包；PublishAot=false 避免打包时触发需 RID 的 AOT 原生编译
         run: dotnet pack BBDown -c ${{ env.BUILD_CONFIG }} -o nupkg -p:IsPackable=true -p:PublishAot=false
 
-      - name: Upload nupkg
+      - name: Verify tool package
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg=$(find nupkg -name '*.nupkg')
+          unzip -p "$pkg" BBDownNext.nuspec > tool.nuspec
+          grep -q '<id>BBDownNext</id>' tool.nuspec
+
+      - name: Pack Core
+        run: dotnet pack BBDown.Core -c ${{ env.BUILD_CONFIG }} -o nupkg-core
+
+      - name: Verify Core package
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg=$(find nupkg-core -name '*.nupkg' -not -name '*.snupkg')
+          unzip -l "$pkg" | grep -q 'lib/net11.0/BBDown.Core.dll'
+          unzip -l "$pkg" | grep -q 'lib/net11.0/BBDown.Core.xml'
+          unzip -l "$pkg" | grep -q 'README.md'
+          unzip -p "$pkg" BBDownNext.Core.nuspec > nuspec.xml
+          grep -q '<id>BBDownNext.Core</id>' nuspec.xml
+          snupkg=$(find nupkg-core -name '*.snupkg')
+          unzip -p "$snupkg" lib/net11.0/BBDown.Core.pdb > core.pdb
+          grep -q 'raw.githubusercontent.com' core.pdb
+          grep -q '<license type="expression">MIT</license>' nuspec.xml
+          grep -q '<readme>README.md</readme>' nuspec.xml
+          grep -q '<dependency id="Downloader" version="7.1.0"' nuspec.xml
+          ! grep -q 'Grpc.Tools' nuspec.xml
+
+      - name: Verify package consumption
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/core-consumer
+          dotnet new console -o /tmp/core-consumer -f net11.0
+          dotnet add /tmp/core-consumer package BBDownNext.Core --source "$PWD/nupkg-core"
+          cat > /tmp/core-consumer/Program.cs <<'CS'
+          using BBDown.Core.Download;
+          using BBDown.Core.Pipeline;
+
+          var request = new DownloadRequest { Url = "BV1xx411c7mD", WorkDir = "./downloads" };
+          if (InputResolver.TryDispatch(request.Url, out var id) && id is not null)
+          {
+              await WorkerDispatcher.RunAsync(id, request, default, null);
+          }
+          else
+          {
+              await DownloadPipeline.RunAsync(request, default, null);
+          }
+          CS
+          dotnet build /tmp/core-consumer -c ${{ env.BUILD_CONFIG }}
+
+      - name: Upload tool nupkg
         uses: actions/upload-artifact@v7
         with:
           name: BBDown_nupkg
           path: nupkg/*.nupkg
+          retention-days: 7
+
+      - name: Upload Core nupkg
+        uses: actions/upload-artifact@v7
+        with:
+          name: BBDown_Core_nupkg
+          path: |
+            nupkg-core/*.nupkg
+            nupkg-core/*.snupkg
           retention-days: 7

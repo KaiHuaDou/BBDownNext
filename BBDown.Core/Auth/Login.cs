@@ -12,7 +12,20 @@ namespace BBDown.Core.Auth;
 
 public static partial class Login
 {
-    public enum QrState { Expired, WaitingScan, WaitingConfirm, Success }
+    /// <summary>
+    /// 扫码状态
+    /// </summary>
+    public enum QrState
+    {
+        /// <summary>二维码已过期</summary>
+        Expired,
+        /// <summary>等待扫码</summary>
+        WaitingScan,
+        /// <summary>已扫码，等待确认</summary>
+        WaitingConfirm,
+        /// <summary>登录成功</summary>
+        Success,
+    }
 
     // code 字段在 Web 与 TV 两套接口间类型不一致（整数/字符串），ToString 对两种 ValueKind 都能取到原文
     private static int ReadCode(JsonElement element)

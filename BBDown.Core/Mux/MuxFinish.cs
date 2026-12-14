@@ -12,7 +12,7 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Mux;
 
-public static class MuxFinish
+internal static class MuxFinish
 {
     internal readonly record struct MuxInputs(
         string SavePath,

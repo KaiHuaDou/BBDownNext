@@ -18,6 +18,11 @@ namespace BBDown.Core.Auth;
 /// </summary>
 public static class Account
 {
+    /// <summary>
+    /// 探测账号信息与 WBI 密钥；未登录时 `IsLogin` 为 `false`
+    /// </summary>
+    /// <param name="cfg">凭据与 host 配置</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task<(AccountInfo Info, string Wbi)> ProbeAccountAsync(Core.AppConfig cfg, CancellationToken ct = default)
     {
         try
@@ -129,6 +134,10 @@ public static class Account
 
     // 取 url 末段文件名（去掉扩展名），用于拼接 WBI 原串
     // 末段无扩展名时返回整段，不做截断：越界由 <see cref="GetMixinKey"/> 按长度统一判定
+    /// <summary>
+    /// 取 URL 末段并去掉扩展名，用于拼接 WBI 原串
+    /// </summary>
+    /// <param name="sub">URL 或路径片段</param>
     public static string RSubString(string sub)
     {
         var name = sub[(sub.LastIndexOf('/') + 1)..];

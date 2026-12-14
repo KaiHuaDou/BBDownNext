@@ -2,6 +2,9 @@ using System.Collections.Generic;
 
 namespace BBDown.Core.Entity;
 
+/// <summary>
+/// 稿件与分 P 信息
+/// </summary>
 public class VInfo
 {
     /// <summary>
@@ -26,7 +29,13 @@ public class VInfo
     // 仅用于 UI 展示（如文件名变量、打印分 P）
     // 播放地址解析阶段（Parser.PlayUrlRequest）以内部 id 前缀为准重新派生 IsBangumi/IsCheese（见 Parser.cs）
     // 该派生值才是 playurl 分支的权威来源，不要反向依赖此处字段做解析分支
+    /// <summary>
+    /// 是否番剧，仅供展示；解析分支以资源 id 前缀为准
+    /// </summary>
     public bool IsBangumi { get; set; }
+    /// <summary>
+    /// 是否课程，仅供展示；解析分支以资源 id 前缀为准
+    /// </summary>
     public bool IsCheese { get; set; }
 
     /// <summary>

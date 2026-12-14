@@ -8,9 +8,12 @@ namespace BBDown.Core;
 /// </summary>
 public sealed class PreviewOnlyException : Exception
 {
+    /// <inheritdoc/>
     public PreviewOnlyException( ) { }
 
+    /// <inheritdoc/>
     public PreviewOnlyException(string message) : base(message) { }
 
+    /// <inheritdoc/>
     public PreviewOnlyException(string message, Exception innerException) : base(message, innerException) { }
 }

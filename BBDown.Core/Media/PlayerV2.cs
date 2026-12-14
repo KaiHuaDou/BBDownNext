@@ -24,13 +24,16 @@ public readonly record struct PlayerMeta(
     string UpowerTitle,
     List<PlayerSubtitleRef>? Subtitles)
 {
+    /// <summary>
+    /// 空结果：无分段、非充电专属、无字幕
+    /// </summary>
     public static PlayerMeta Empty => new([], false, "", null);
 }
 
 /// <summary>
 /// x/player/wbi/v2 的唯一取数与解析点：章节、充电专属标记与字幕清单在同一份响应里
 /// </summary>
-public static class PlayerV2
+internal static class PlayerV2
 {
     public static async Task<PlayerMeta> FetchAsync(string cid, string aid, AppConfig cfg, CancellationToken ct = default)
     {

@@ -16,11 +16,19 @@ public static class ProgressBus
     private static Action<WorkflowEvent>? handlers;
     private static readonly ConcurrentDictionary<string, ProgressState> latestByScope = new( );
 
+    /// <summary>
+    /// 订阅进度事件；同一委托重复订阅会重复接收
+    /// </summary>
+    /// <param name="handler">事件处理委托</param>
     public static void Subscribe(Action<WorkflowEvent> handler)
     {
         handlers += handler;
     }
 
+    /// <summary>
+    /// 取消订阅
+    /// </summary>
+    /// <param name="handler">此前订阅的同一委托</param>
     public static void Unsubscribe(Action<WorkflowEvent> handler)
     {
         handlers -= handler;
@@ -84,9 +92,18 @@ public sealed class ProgressState
 {
     private long totalBytes;
 
+    /// <summary>
+    /// 当前阶段名；不在阶段内为 `null`
+    /// </summary>
     public string? StageName { get; set; }
+    /// <summary>
+    /// 该阶段最新的进度样本
+    /// </summary>
     public ProgressSampleEvent? Sample { get; set; }
 
+    /// <summary>
+    /// 该阶段累计写入字节数
+    /// </summary>
     public long TotalBytes => Interlocked.Read(ref totalBytes);
 
     internal long AddBytes(long delta)

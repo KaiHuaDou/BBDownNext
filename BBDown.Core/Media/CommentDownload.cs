@@ -16,7 +16,7 @@ namespace BBDown.Core.Media;
 /// 评论区按 oid 绑定，与 cid / 分 P 无关，挂 PageQueue 时用局部 HashSet 按 aid 去重
 /// 与视频下载互不干扰：抓取失败只告警，不影响视频本体
 /// </summary>
-public static class CommentDownload
+internal static class CommentDownload
 {
     public static async Task RunAsync(WorkContext ctx, PageContext pageCtx, PipelineSink sink = default, CancellationToken token = default)
     {

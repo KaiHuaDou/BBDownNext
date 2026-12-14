@@ -20,7 +20,7 @@ namespace BBDown.Core.Fetcher;
 /// https://space.bilibili.com/3/favlist
 ///
 /// </summary>
-public static class FavListFetcher
+internal static class FavListFetcher
 {
     // 翻页硬上限：防服务端异常（恒回满页重复数据）把循环变成请求洪泛（与 SpaceListFetcher 的 MaxPages 一致）
     private const int MaxPages = 1000;

@@ -19,7 +19,7 @@ namespace BBDown.Core.Comment;
 /// 1 视频稿件 / 12 专栏 / 11 图文动态相簿区，oid 为对应对象 id
 /// 抓取失败一律降级为「拿到多少算多少」，只有签名错误会抛出——那属于程序缺陷而非站点状态
 /// </summary>
-public static class CommentFetcher
+internal static class CommentFetcher
 {
     private const int PageDelayMs = 350;
     private const int SubReplyDelayMs = 250;

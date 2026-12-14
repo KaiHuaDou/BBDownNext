@@ -7,6 +7,9 @@ using BBDown.Core.Workflow;
 
 namespace BBDown.Core.Pipeline;
 
+/// <summary>
+/// 视频下载管道：解析、选轨、下载与混流
+/// </summary>
 public static class DownloadPipeline
 {
     /// <summary>

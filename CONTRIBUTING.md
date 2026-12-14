@@ -37,3 +37,11 @@
 
 - 有用户可见变化时更新 `CHANGELOG.md` 与 `README.md` 的最后一节
 - 确保相关测试通过
+
+## 发布
+
+`v*` 标签触发的 `release.yml` 负责发版，同时向 nuget.org 推送 `BBDownNext`（全局工具）与 `BBDownNext.Core`（库）。
+
+- 采用 nuget.org 可信发布：`NuGet/login@v1` 用 GitHub OIDC 换取一小时有效的临时 key，不保存长期 API key
+- 仓库 secret 需配置 `NUGET_USER`（nuget.org 账号名，不是邮箱）
+- nuget.org 侧的可信策略须指向本仓库与工作流文件 `release.yml`；策略留空环境时不要给作业加 `environment`

@@ -17,7 +17,7 @@ namespace BBDown.Core.Download;
 // downloader 库的适配层：把 DownloadService 的配置、进度事件与完成信号映射到 BBDown 的约定
 // 断点续传走 downloader 的自动续传：元数据内嵌在 <path>.download 末尾，恢复时比对服务端大小
 // 不一致（URL 指向的内容已变）自动删除重下
-public static class DownloaderAdapter
+internal static class DownloaderAdapter
 {
     // 分片并发上限：B 站 CDN 按客户端限制连接数，连接过多反使每条连接被限速（上游 README 同样建议 8/4 量级）
     // FLV 多片段共享同一配额（见 FlvDownload），片段间与片段内合计不超过该值

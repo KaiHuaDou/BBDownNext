@@ -19,7 +19,7 @@ namespace BBDown.Core.Live;
 /// 不复用 <see cref="Muxer.MergeFLV"/>：后者单段时直接改名（会产出 FLV 内容配 .mp4 后缀的坏文件）
 /// 且在转换成功前就删源文件，直播场景下一旦失败等于丢录像
 /// </summary>
-public static class LiveMuxer
+internal static class LiveMuxer
 {
     // 超大文件的 faststart 需要整体二次写盘，几十 GB 的录像上代价远大于收益
     private const long FaststartMaxBytes = 4L * 1024 * 1024 * 1024;

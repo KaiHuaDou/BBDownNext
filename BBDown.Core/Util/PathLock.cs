@@ -10,7 +10,7 @@ namespace BBDown.Core.Util;
 /// 进程内按路径串行执行。同一路径的并发调用排队，全部退出后不保留登记项
 /// 路径按绝对路径规范化，Windows 下大小写不敏感（统一转大写），相对路径与 <c>..</c> 段展开后再比较
 /// </summary>
-public static class PathLock
+internal static class PathLock
 {
     private sealed class Entry : IDisposable
     {

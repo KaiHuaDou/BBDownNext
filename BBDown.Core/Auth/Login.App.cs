@@ -11,6 +11,9 @@ using static BBDown.Core.Logger;
 
 namespace BBDown.Core.Auth;
 
+/// <summary>
+/// 扫码登录：WEB / TV / APP 三通道，凭据写入 `BBDown.data`
+/// </summary>
 public static partial class Login
 {
     /// <summary>TV 扫码登录：生成二维码后回调 showQr，成功后返回 access_token（不写入）；过期返回 null。</summary>
@@ -27,6 +30,10 @@ public static partial class Login
         return LoginWithAppKey(BiliApi.PhoneAppKey, "android", BiliApi.PhoneAppSecret, showQr, onState, token);
     }
 
+    /// <summary>
+    /// TV 扫码登录并保存凭据，返回退出码；取消或过期返回 `1`
+    /// </summary>
+    /// <param name="token">取消令牌</param>
     public static async Task<int> TV(CancellationToken token = default)
     {
         try
@@ -52,6 +59,10 @@ public static partial class Login
         }
     }
 
+    /// <summary>
+    /// APP 扫码登录并保存凭据，返回退出码；取消或过期返回 `1`
+    /// </summary>
+    /// <param name="token">取消令牌</param>
     public static async Task<int> App(CancellationToken token = default)
     {
         try
@@ -77,6 +88,10 @@ public static partial class Login
         }
     }
 
+    /// <summary>
+    /// 解析 TV 扫码轮询响应，返回状态与 access_token
+    /// </summary>
+    /// <param name="root">轮询响应 JSON</param>
     public static (QrState State, string? Data) InterpretTv(JsonElement root)
     {
         var state = ReadCode(root.GetProperty("code")) switch

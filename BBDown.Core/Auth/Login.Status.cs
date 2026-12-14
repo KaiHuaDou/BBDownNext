@@ -12,8 +12,17 @@ namespace BBDown.Core.Auth;
 public static partial class Login
 {
     // 通道名对外公开：GUI 按通道名把 LoginStatus 归到各自的状态行，不依赖返回顺序
+    /// <summary>
+    /// WEB 通道名
+    /// </summary>
     public const string WebChannel = "WEB";
+    /// <summary>
+    /// TV 通道名
+    /// </summary>
     public const string TvChannel = "TV";
+    /// <summary>
+    /// APP 通道名
+    /// </summary>
     public const string AppChannel = "APP";
 
     private const int ChannelCells = 4;

@@ -25,6 +25,11 @@
     - 纯附属产物任务跳过轨道表打印与 `--interactive-quality` 交互
     - 充电试看视频的纯附属产物任务取消输出「当前仅输出信息/封面/弹幕，不受影响」；`--info-only` 的提示改为「当前仅输出信息，不受影响」
 
+- **NuGet 发布**
+    - 工具包命名为 `BBDownNext`，核心库为 `BBDownNext.Core`；安装后的命令仍是 `BBDown`
+    - 核心库附 SourceLink，符号包的异常栈可定位到对应提交的源码；公开面收窄到库 API、宿主接入与领域模型，其余实现类型改为内部，公开成员补齐 XML 文档
+    - 每次发版经 nuget.org 可信发布推送 nupkg 与 snupkg，不再保存长期 API key
+
 ## [v2.3.2]
 
 ### 修复

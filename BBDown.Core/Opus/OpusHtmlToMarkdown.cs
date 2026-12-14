@@ -10,7 +10,7 @@ namespace BBDown.Core.Opus;
 /// 其余标签（img、span 样式、figure、table 等）原样保留——CommonMark 支持内嵌 HTML，保真优于剥壳
 /// 属于尽力而为；调用方应 <see cref="Logger.LogWarn"/> 提示用户
 /// </summary>
-public static class OpusHtmlToMarkdown
+internal static class OpusHtmlToMarkdown
 {
     public static string Convert(string html)
     {

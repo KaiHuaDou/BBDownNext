@@ -8,9 +8,12 @@ namespace BBDown.Core.Download;
 /// </summary>
 public sealed class WorkDirException : Exception
 {
+    /// <inheritdoc/>
     public WorkDirException( ) { }
 
+    /// <inheritdoc/>
     public WorkDirException(string message) : base(message) { }
 
+    /// <inheritdoc/>
     public WorkDirException(string message, Exception innerException) : base(message, innerException) { }
 }

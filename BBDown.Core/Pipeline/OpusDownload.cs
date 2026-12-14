@@ -29,6 +29,12 @@ namespace BBDown.Core.Pipeline;
 /// </summary>
 public static class OpusDownload
 {
+    /// <summary>
+    /// 导出专栏或图文为 Markdown
+    /// </summary>
+    /// <param name="myOption">下载请求</param>
+    /// <param name="sink">元数据与产物回调</param>
+    /// <param name="token">取消令牌</param>
     public static async Task RunAsync(DownloadRequest myOption, PipelineSink sink = default, CancellationToken token = default)
     {
         var workDir = WorkSetup.ResolveWorkDir(myOption);

@@ -8,9 +8,12 @@ namespace BBDown.Core.Fetcher;
 /// </summary>
 public sealed class BangumiNotFoundException : Exception
 {
+    /// <inheritdoc/>
     public BangumiNotFoundException( ) { }
 
+    /// <inheritdoc/>
     public BangumiNotFoundException(string message) : base(message) { }
 
+    /// <inheritdoc/>
     public BangumiNotFoundException(string message, Exception innerException) : base(message, innerException) { }
 }

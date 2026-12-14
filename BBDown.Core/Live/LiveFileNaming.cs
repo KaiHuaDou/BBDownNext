@@ -7,10 +7,10 @@ using BBDown.Core.Util;
 namespace BBDown.Core.Live;
 
 /// <summary>
-/// 直播录制的文件命名。直播不走 <see cref="Pipeline.SavePath"/>/<c>-F</c>：那套模板依赖分 P、清晰度
+/// 直播录制的文件命名。直播不走 <see cref="BBDown.Core.Download.SavePath"/>/<c>-F</c>：那套模板依赖分 P、清晰度
 /// 编码等录制开始时还不存在的信息，且会硬加 .mp4 后缀
 /// </summary>
-public static class LiveFileNaming
+internal static class LiveFileNaming
 {
     private const int UnameMaxBytes = 40;
     private const int TitleMaxBytes = 80;

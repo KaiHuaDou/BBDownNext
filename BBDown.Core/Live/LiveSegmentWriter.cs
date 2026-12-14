@@ -12,7 +12,7 @@ namespace BBDown.Core.Live;
 /// <summary>
 /// 把一条直播 FLV 流写进一个分段文件，直到断流、下播或被取消
 /// </summary>
-public static class LiveSegmentWriter
+internal static class LiveSegmentWriter
 {
     private const int BufferSize = 64 * 1024;
     // FLV 头三字节。CDN 出错时会回 HTML/JSON 而 HTTP 状态仍是 200，不校验就会写出一堆无法播放的垃圾段

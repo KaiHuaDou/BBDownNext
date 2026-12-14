@@ -10,11 +10,11 @@ namespace BBDown.Core.Opus;
 /// 渲染选项。<see cref="EmbedFrontMatter"/> 控制是否输出 YAML 头部；<see cref="ImagePathMap"/> 把归一化后的
 /// 远程图片 URL 映射到 Markdown 中使用的相对路径（为 null 或查不到时直接写远程 URL，即 --no-images 与单图下载失败时的降级）
 /// </summary>
-public sealed record OpusRenderOptions(
+internal sealed record OpusRenderOptions(
     bool EmbedFrontMatter = true,
     IReadOnlyDictionary<string, string>? ImagePathMap = null);
 
-public static class OpusMarkdownRenderer
+internal static class OpusMarkdownRenderer
 {
     public static string Render(OpusDocument doc, OpusRenderOptions options)
     {

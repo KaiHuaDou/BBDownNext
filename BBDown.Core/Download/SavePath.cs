@@ -17,12 +17,24 @@ namespace BBDown.Core.Download;
 /// </summary>
 public sealed record NamingVariable(string Token, string Description);
 
+/// <summary>
+/// 文件名模板：内置变量表与默认模板
+/// </summary>
 public static partial class SavePath
 {
+    /// <summary>
+    /// 单 P 默认模板 <c>&lt;videoTitle&gt;</c>
+    /// </summary>
     public static string SinglePageDefaultSavePath { get; } = "<videoTitle>";
+    /// <summary>
+    /// 多 P 默认模板，按分 P 序号建子目录
+    /// </summary>
     public static string MultiPageDefaultSavePath { get; } = "<videoTitle>/[P<pageNumberWithZero>]<pageTitle>";
 
     // 与 Format 中 switch 的替换键一一对应，SavePathTests 钉住两者同步
+    /// <summary>
+    /// 模板可用变量及其含义
+    /// </summary>
     public static readonly NamingVariable[] Variables =
     [
         new("<videoTitle>", "视频主标题"),

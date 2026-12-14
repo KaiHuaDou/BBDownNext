@@ -13,10 +13,9 @@ namespace BBDown.Core.Fetcher;
 
 /// <summary>
 /// 合集解析
-/// https://space.bilibili.com/23630128/channel/collectiondetail?sid=2045
-/// https://www.bilibili.com/medialist/play/23630128?business=space_collection&business_id=2045 (无法从该链接打开合集)
+/// 空间合集页形如 <c>https://space.bilibili.com/23630128/channel/collectiondetail?sid=2045</c>
 /// </summary>
-public static class MediaListFetcher
+internal static class MediaListFetcher
 {
     public static async Task<VInfo> FetchAsync(MediaList list, AppConfig cfg, CancellationToken ct = default)
     {

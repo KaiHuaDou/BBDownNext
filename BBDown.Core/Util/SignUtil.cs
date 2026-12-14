@@ -10,7 +10,7 @@ namespace BBDown.Core.Util;
 /// <summary>
 /// B 站请求签名：Web 端 WBI 与 APP/TV 端 appkey 两套算法，以及两者共用的时间戳
 /// </summary>
-public static class SignUtil
+internal static class SignUtil
 {
     // CA5351: MD5 由 B 站 wbi 签名协议规定，哈希值必须与服务端保持一致，不能替换为 SHA256
     // 算法见 bilibili-API-collect/docs/misc/sign/wbi.md：把含 wts 的参数按 key 升序排序后，对值做

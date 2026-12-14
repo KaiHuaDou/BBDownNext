@@ -14,7 +14,7 @@ namespace BBDown.Core.Mux;
 /// 混流参数构造（纯函数）。所有 Build* 都只读 <see cref="MuxRequest"/> 上的字段
 /// 不触碰文件系统也不启动进程，便于单测；执行侧在 <see cref="Muxer"/>
 /// </summary>
-public static class MuxArgs
+internal static class MuxArgs
 {
     internal static string BuildMp4boxTagFile(MuxRequest req)
     {

@@ -12,7 +12,7 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Media;
 
-public static partial class TrackSelect
+internal static partial class TrackSelect
 {
     internal static void SortDashTracks(ParsedResult parsedResult, WorkContext ctx, DownloadRequest myOption)
     {

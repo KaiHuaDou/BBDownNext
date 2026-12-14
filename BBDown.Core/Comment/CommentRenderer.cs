@@ -7,7 +7,7 @@ namespace BBDown.Core.Comment;
 /// <summary>
 /// 把 <see cref="CommentDocument"/> 渲染成便于阅读的纯文本。纯函数，不触碰 IO
 /// </summary>
-public static class CommentRenderer
+internal static class CommentRenderer
 {
     private const string ReplyIndent = "      ";
     private const string BodyIndent = "    ";

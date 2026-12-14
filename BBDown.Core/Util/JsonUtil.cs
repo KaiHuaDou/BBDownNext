@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace BBDown.Core.Util;
 
 // 结构化的 JSON 判定，替代在已解析过的 JSON 字符串上再做全文 Contains
-public static class JsonUtil
+internal static class JsonUtil
 {
     // 标量读取的统一入口：属性缺失、父节点非对象、类型不符一律给零值（空串 / 0 / false）而不抛。
     // TryGetInt64 在 ValueKind 非 Number 时抛而不是返回 false，故先判类型再取值

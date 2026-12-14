@@ -13,7 +13,7 @@ using static BBDown.Core.Util.JsonUtil;
 
 namespace BBDown.Core.Fetcher;
 
-public static class BangumiInfoFetcher
+internal static class BangumiInfoFetcher
 {
     // ep 形式按 ep_id 拉单集并定位「当前选择第几集」；season 形式（md/ss/整季输入）按 season_id 拉整季正片
     public static async Task<VInfo> FetchAsync(Ep ep, AppConfig cfg, CancellationToken ct = default)

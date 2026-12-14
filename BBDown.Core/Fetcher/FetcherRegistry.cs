@@ -10,7 +10,7 @@ using static BBDown.Core.ResourceId;
 
 namespace BBDown.Core.Fetcher;
 
-public static class FetcherRegistry
+internal static class FetcherRegistry
 {
     // switch 表达式按 ResourceId 子类型分发：缺分支编译报错。新增输入类型只需在 InputResolver 增加构造点 + 在此加一个 case
     // useIntlApi 作为统一形参贯穿（番剧分支内部据此选 bangumi/intl），其余分支用 _ 丢弃

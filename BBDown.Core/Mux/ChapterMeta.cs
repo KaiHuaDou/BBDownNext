@@ -15,8 +15,15 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Mux;
 
+/// <summary>
+/// 章节元数据：FFMETADATA 与 MP4Box 文本
+/// </summary>
 public static partial class ChapterMeta
 {
+    /// <summary>
+    /// 生成 FFMETADATA 章节文本
+    /// </summary>
+    /// <param name="points">分段（看点）列表</param>
     public static string GetFFmpegMetaString(List<ViewPoint> points)
     {
         StringBuilder sb = new( );

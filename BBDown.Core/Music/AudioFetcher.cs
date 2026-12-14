@@ -13,7 +13,7 @@ namespace BBDown.Core.Music;
 /// 付费 / 大会员曲目未登录时 web/url 返回试听片段（type=-1），由调用方提示
 /// 命名空间用 Music（一致 music-service）而非 Audio：后者与 <see cref="Entity.Audio"/>（音轨实体）同名冲突
 /// </summary>
-public static class AudioFetcher
+internal static class AudioFetcher
 {
     public static async Task<AudioInfo> FetchInfoAsync(long auId, AppConfig cfg, CancellationToken ct = default)
     {

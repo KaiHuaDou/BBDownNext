@@ -14,7 +14,7 @@ namespace BBDown.Core.Opus;
 /// opus / cv 的抓取与解析入口。按职责拆为三个 partial 文件
 /// <see cref="OpusFetcher"/>（网络编排与判定）、OpusFetcher.Parse.cs（文档级解析）、OpusFetcher.Paragraph.cs（段落与节点解析）
 /// </summary>
-public static partial class OpusFetcher
+internal static partial class OpusFetcher
 {
     // htmlNewStyle 会让 opus/detail 直出专栏正文与 rid_str；不带该 feature 时只回退 fallback.Id
     private const string OpusFeatures =

@@ -55,6 +55,11 @@ public static class HttpTransfer
         return buffer.ToArray( );
     }
 
+    /// <summary>
+    /// 读取响应体并按 UTF-8 解码，去掉 BOM
+    /// </summary>
+    /// <param name="content">响应内容</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task<string> ReadBodyAsync(HttpContent content, CancellationToken ct = default)
     {
         var bytes = await ReadBodyBytesAsync(content, ct);

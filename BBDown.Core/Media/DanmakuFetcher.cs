@@ -18,7 +18,7 @@ namespace BBDown.Core.Media;
 /// 分段弹幕取数：每 360 秒一段请求 DmSegMobile，合并为与采样 XML 同构的条目
 /// 空白段与越界段由服务端以 grpc-status 2 / -304 返回，按「该段无内容」跳过，不视为失败
 /// </summary>
-public static class DanmakuFetcher
+internal static class DanmakuFetcher
 {
     private const int SegmentSeconds = 360;
 

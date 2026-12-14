@@ -8,9 +8,12 @@ namespace BBDown.Core.Download;
 /// </summary>
 public sealed class ChargedPreviewException : Exception
 {
+    /// <inheritdoc/>
     public ChargedPreviewException( ) { }
 
+    /// <inheritdoc/>
     public ChargedPreviewException(string message) : base(message) { }
 
+    /// <inheritdoc/>
     public ChargedPreviewException(string message, Exception innerException) : base(message, innerException) { }
 }

@@ -21,6 +21,13 @@ namespace BBDown.Core.Pipeline;
 /// </summary>
 public static class ReadListDownload
 {
+    /// <summary>
+    /// 导出文集内的全部专栏
+    /// </summary>
+    /// <param name="rlId">文集 id</param>
+    /// <param name="myOption">下载请求</param>
+    /// <param name="sink">元数据与产物回调</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task RunAsync(long rlId, DownloadRequest myOption, PipelineSink sink = default, CancellationToken ct = default)
     {
         var cfg = WorkSetup.ResolveConfig(myOption, ApiType.Web);

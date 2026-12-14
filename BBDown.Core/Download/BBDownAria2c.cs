@@ -13,7 +13,7 @@ using static BBDown.Core.Logger;
 
 namespace BBDown.Core.Download;
 
-public static class BBDownAria2c
+internal static class BBDownAria2c
 {
     // 退出码含可读信息；非零必须显式抛出，调用方据此判定下载失败而非静默继续
     internal static async Task RunAsync(string command, List<string> args, CancellationToken ct = default)

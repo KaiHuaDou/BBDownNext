@@ -10,6 +10,9 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Live;
 
+/// <summary>
+/// 停录原因
+/// </summary>
 public enum LiveStopReason
 {
     /// <summary>收到 SIGQUIT，用户主动停录。</summary>
@@ -22,6 +25,12 @@ public enum LiveStopReason
     DiskError
 }
 
+/// <summary>
+/// 一次直播录制的结果
+/// </summary>
+/// <param name="Segments">已写入的分段文件，按时间顺序</param>
+/// <param name="CodecName">分段编码，取决于选中的流</param>
+/// <param name="Reason">停录原因</param>
 public sealed record LiveRecordResult(IReadOnlyList<string> Segments, string CodecName, LiveStopReason Reason);
 
 /// <summary>

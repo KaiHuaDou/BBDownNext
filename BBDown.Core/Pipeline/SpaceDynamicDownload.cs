@@ -32,6 +32,14 @@ public static class SpaceDynamicDownload
         public bool HasVideo => BvId.Length > 0;
     }
 
+    /// <summary>
+    /// 处理空间动态页，逐项按动态类型分发
+    /// </summary>
+    /// <param name="mid">UP 主 mid</param>
+    /// <param name="myOption">下载请求</param>
+    /// <param name="sink">元数据与产物回调</param>
+    /// <param name="workflow">宿主交互上下文</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task RunAsync(long mid, DownloadRequest myOption, PipelineSink sink = default, ChannelWorkflowContext? workflow = null, CancellationToken ct = default)
     {
         var cfg = await SpaceDynamicFeed.ResolveConfigAsync(myOption, ct);

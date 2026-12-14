@@ -8,9 +8,12 @@ namespace BBDown.Core;
 /// </summary>
 public sealed class PlayRestrictedException : Exception
 {
+    /// <inheritdoc/>
     public PlayRestrictedException( ) { }
 
+    /// <inheritdoc/>
     public PlayRestrictedException(string message) : base(message) { }
 
+    /// <inheritdoc/>
     public PlayRestrictedException(string message, Exception innerException) : base(message, innerException) { }
 }

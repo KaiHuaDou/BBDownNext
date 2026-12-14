@@ -14,7 +14,7 @@ namespace BBDown.Core.Media;
 /// <summary>
 /// 弹幕产物写出：按内容字符选择来源（d 走采样 XML，D 走分段接口），XML 与 ASS 的写出和清理两种来源共用
 /// </summary>
-public static class DanmakuDownload
+internal static class DanmakuDownload
 {
     public static async Task RunAsync(DownloadSession session, string savePath, bool full, CancellationToken ct = default)
     {

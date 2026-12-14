@@ -22,6 +22,13 @@ namespace BBDown.Core.Pipeline;
 /// </summary>
 public static class AudioDownload
 {
+    /// <summary>
+    /// 下载单条音频
+    /// </summary>
+    /// <param name="auId">音频 au 号</param>
+    /// <param name="myOption">下载请求</param>
+    /// <param name="sink">元数据与产物回调</param>
+    /// <param name="ct">取消令牌</param>
     public static async Task RunAsync(long auId, DownloadRequest myOption, PipelineSink sink = default, CancellationToken ct = default)
     {
         var workDir = WorkSetup.ResolveWorkDir(myOption);

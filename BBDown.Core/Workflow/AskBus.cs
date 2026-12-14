@@ -20,11 +20,19 @@ public static class AskBus
     private static readonly ConcurrentDictionary<Guid, PendingAsk> pending = new( );
     private static readonly TimeSpan AskTimeout = TimeSpan.FromMinutes(5);
 
+    /// <summary>
+    /// 订阅选项请求；无订阅者时提问按非交互默认值处理
+    /// </summary>
+    /// <param name="handler">选项请求处理委托</param>
     public static void Subscribe(Action<OptionRequestEvent> handler)
     {
         handlers += handler;
     }
 
+    /// <summary>
+    /// 取消订阅
+    /// </summary>
+    /// <param name="handler">此前订阅的同一委托</param>
     public static void Unsubscribe(Action<OptionRequestEvent> handler)
     {
         handlers -= handler;

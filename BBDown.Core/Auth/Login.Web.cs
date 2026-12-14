@@ -30,6 +30,10 @@ public static partial class Login
         return cookie.Length > 0 ? cookie : throw new InvalidOperationException("登录响应中缺少 Cookie");
     }
 
+    /// <summary>
+    /// 解析 WEB 扫码轮询响应，返回状态与字段串
+    /// </summary>
+    /// <param name="root">轮询响应 JSON</param>
     public static (QrState State, string? Data) InterpretWeb(JsonElement root)
     {
         var outer = ReadCode(root.GetProperty("code"));
@@ -108,6 +112,10 @@ public static partial class Login
         return (cookie, refreshToken);
     }
 
+    /// <summary>
+    /// WEB 扫码登录并保存凭据，返回退出码；取消或过期返回 `1`
+    /// </summary>
+    /// <param name="token">取消令牌</param>
     public static async Task<int> Web(CancellationToken token = default)
     {
         try

@@ -20,6 +20,9 @@ public static class HTTPUtil
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(2);
 
     // 可替换：测试经 InternalsVisibleTo 注入带 stub handler 的实例，解锁 8 个 Fetcher 的离线单测
+    /// <summary>
+    /// 共享 HTTP 客户端，默认启用自动解压；可在启动阶段整体替换
+    /// </summary>
     public static HttpClient AppHttpClient { get; internal set; } = new(new HttpClientHandler
     {
         // 关闭自动重定向：带凭据的请求由 HttpTransfer.SendTrustGatedAsync 手动逐跳跟随并逐跳过凭据门
@@ -73,6 +76,14 @@ public static class HTTPUtil
                || Environment.GetEnvironmentVariable("BBDOWN_INSECURE_TLS") == "1";
     }
 
+    /// <summary>
+    /// GET 文本，超长响应只记录头部
+    /// </summary>
+    /// <param name="url">请求地址</param>
+    /// <param name="cfg">凭据与 host 配置</param>
+    /// <param name="userAgent">user-agent；空值用配置中的值</param>
+    /// <param name="ct">取消令牌</param>
+    /// <returns>响应文本</returns>
     public static async Task<string> GetWebSourceAsync(string url, AppConfig cfg, string? userAgent = null, CancellationToken ct = default)
     {
         using var webResponse = await HttpTransfer.SendTrustGatedAsync(url, HttpMethod.Get,
@@ -170,6 +181,12 @@ public static class HTTPUtil
     // 短链（b23.tv 等）目标不受信任主机列表限制——无凭据请求无门禁意义
     // 用 GET + 响应头即返回而非 HEAD：个别短链目标对 HEAD 回 405，Location 探测会整体失败
     // 读到 Location 即释放响应，正文不会下载
+    /// <summary>
+    /// 跟随重定向，返回最终地址
+    /// </summary>
+    /// <param name="url">起始地址</param>
+    /// <param name="ct">取消令牌</param>
+    /// <returns>最终地址；无重定向时为原地址</returns>
     public static async Task<string> GetWebLocationAsync(string url, CancellationToken ct = default)
     {
         for (var hop = 0; ; hop++)
@@ -199,6 +216,13 @@ public static class HTTPUtil
     }
 
     // 返回裸 JsonDocument，调用方自己取字段并负责 Dispose
+    /// <summary>
+    /// GET JSON；非 JSON 或业务失败抛对应异常
+    /// </summary>
+    /// <param name="url">请求地址</param>
+    /// <param name="cfg">凭据与 host 配置</param>
+    /// <param name="ct">取消令牌</param>
+    /// <returns>解析后的 JSON 文档</returns>
     public static async Task<JsonDocument> GetJsonAsync(string url, AppConfig cfg, CancellationToken ct = default)
     {
         return JsonDocument.Parse(await GetWebSourceAsync(url, cfg, null, ct));
@@ -290,6 +314,14 @@ public static class HTTPUtil
         }
     }
 
+    /// <summary>
+    /// POST 原始字节体，返回响应文本
+    /// </summary>
+    /// <param name="url">请求地址</param>
+    /// <param name="postData">请求体</param>
+    /// <param name="headers">附加请求头；可为空</param>
+    /// <param name="ct">取消令牌</param>
+    /// <returns>响应文本</returns>
     public static async Task<byte[]> GetPostResponseAsync(string url, byte[] postData, Dictionary<string, string>? headers = null, CancellationToken ct = default)
     {
         var reply = await PostGrpcAsync(url, postData, headers, ct);

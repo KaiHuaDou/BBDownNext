@@ -13,7 +13,7 @@ using static BBDown.Core.Util.Utils;
 
 namespace BBDown.Core.Pipeline;
 
-public static class PageSelect
+internal static class PageSelect
 {
     // 分 P 选择串来自 CLI / serve 客户端，可构造超大输入：长度与 token 数设累计上限防 CPU / 内存放大
     private const int MaxPagesSpecLength = 64 * 1024;

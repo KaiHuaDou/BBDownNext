@@ -11,6 +11,9 @@ namespace BBDown.Core;
 /// </summary>
 public sealed class ResourceIdJsonConverter : JsonConverter<ResourceId>
 {
+    /// <summary>
+    /// 读取规范字符串；非法值抛 `JsonException`
+    /// </summary>
     public override ResourceId? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         var text = reader.GetString( );
@@ -22,11 +25,17 @@ public sealed class ResourceIdJsonConverter : JsonConverter<ResourceId>
         throw new JsonException("ResourceId 应为规范字符串");
     }
 
+    /// <summary>
+    /// 写为规范字符串
+    /// </summary>
     public override void Write(Utf8JsonWriter writer, ResourceId value, JsonSerializerOptions options)
     {
         writer.WriteStringValue(Format(value));
     }
 
+    /// <summary>
+    /// 返回规范字符串，写法与 `TryParse` 接受的形式一致
+    /// </summary>
     public static string Format(ResourceId id)
     {
         return id switch
