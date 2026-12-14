@@ -85,7 +85,7 @@ bilibili API 相关文档在 `./bilibili-API-collect`文件夹下
 - 使用 `tokei` 来分析行数，禁止使用 `wc`
     - 例：`tokei -s lines --files .\LightBoard\InkCanvasNext`
 
- ## 注释
+## 注释
 
 - 所有注释均使用中文
 - 注释句尾不使用标点
@@ -111,6 +111,7 @@ bilibili API 相关文档在 `./bilibili-API-collect`文件夹下
 - **禁止**将你自行编写的任何计划、设计草稿、临时文档提交或暂存到仓库
 
 - 当我直接要求你提交 commit 时，将暂存区的所有内容全部提交，不要将非暂存区内容提交到暂存区
+    - 我将你的文件加入暂存区意味着你的文件已经经过了我的初审
 - 每次提交之前都先更新 `CHANGELOG.md`/`README.md`，更新到最后一节
     - 不要在 `CHANGELOG.md` 新建一节，如有新增节肯定是我干的
     - `CHANGELOG.md` 的内容表述一定要简洁简洁再简洁
