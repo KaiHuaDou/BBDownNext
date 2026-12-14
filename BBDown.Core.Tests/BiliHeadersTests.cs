@@ -164,4 +164,25 @@ public class BiliHeadersTests
         Assert.Equal(["Mozilla/5.0"], request.Headers.GetValues("User-Agent"));
         Assert.Equal(["SESSDATA=abc"], request.Headers.GetValues("Cookie"));
     }
+
+    // gRPC 头必须带 Host（与 SNI 一致）、te 与压缩声明；未登录不带鉴权
+    [Fact]
+    public void GetGrpcHeaders_SetsHostTrailersAndCompression( )
+    {
+        var headers = BiliHeaders.GetGrpcHeaders(AppConfig.Empty, BiliApi.GrpcDmSegMobile);
+
+        Assert.Equal("app.biliapi.net", headers["Host"]);
+        Assert.Equal("trailers", headers["te"]);
+        Assert.Equal("gzip", headers["grpc-encoding"]);
+        Assert.False(headers.ContainsKey("authorization"));
+    }
+
+    [Fact]
+    public void GetGrpcHeaders_WithToken_SendsIdentifyAuthorization( )
+    {
+        var headers = BiliHeaders.GetGrpcHeaders(AppConfig.Empty with { Token = "abc" }, BiliApi.GrpcDmView);
+
+        Assert.Equal("identify_v1 abc", headers["authorization"]);
+        Assert.Equal("app.biliapi.net", headers["Host"]);
+    }
 }

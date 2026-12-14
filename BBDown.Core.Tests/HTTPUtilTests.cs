@@ -116,4 +116,86 @@ public class HTTPUtilTests
         Assert.Contains("重定向", error.Message);
         Assert.Equal(HttpTransfer.MaxRedirectHops + 1, count);
     }
+
+    // 分段弹幕依赖业务状态：状态 0 时原样交出未拆帧的响应体
+    [Fact]
+    public async Task PostGrpcAsync_StatusZero_ReturnsFrame( )
+    {
+        var reply = await HttpStub.WithResponder(
+            _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) },
+            ( ) => HTTPUtil.PostGrpcAsync("https://grpc.example/dm", [9], headers: null, TestContext.Current.CancellationToken));
+
+        Assert.True(reply.Ok);
+        Assert.Equal([1, 2, 3], reply.Frame);
+    }
+
+    // 空白段以 status 2 + -304 返回：应作为数据交给调用方，不抛异常
+    [Fact]
+    public async Task PostGrpcAsync_EmptySegmentStatus_ReportsNotOk( )
+    {
+        var reply = await HttpStub.WithResponder(
+            _ =>
+            {
+                var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
+                response.TrailingHeaders.Add("grpc-status", "2");
+                response.TrailingHeaders.Add("grpc-message", "-304");
+                return response;
+            },
+            ( ) => HTTPUtil.PostGrpcAsync("https://grpc.example/dm", [9], headers: null, TestContext.Current.CancellationToken));
+
+        Assert.False(reply.Ok);
+        Assert.Equal("2", reply.Status);
+        Assert.Equal("-304", reply.Message);
+        Assert.Empty(reply.Frame);
+    }
+
+    // 状态以 trailer 为准：响应头可能是代理补的 0，服务端结论在 trailer
+    [Fact]
+    public async Task PostGrpcAsync_HeaderAndTrailerDisagree_PrefersTrailer( )
+    {
+        var reply = await HttpStub.WithResponder(
+            _ =>
+            {
+                var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
+                response.Headers.TryAddWithoutValidation("grpc-status", "0");
+                response.TrailingHeaders.Add("grpc-status", "2");
+                return response;
+            },
+            ( ) => HTTPUtil.PostGrpcAsync("https://grpc.example/dm", [9], headers: null, TestContext.Current.CancellationToken));
+
+        Assert.Equal("2", reply.Status);
+    }
+
+    [Fact]
+    public async Task GetPostResponseAsync_NonZeroStatus_ThrowsWithStatusAndMessage( )
+    {
+        var error = await Assert.ThrowsAsync<HttpRequestException>(( ) => HttpStub.WithResponder(
+            _ =>
+            {
+                var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
+                response.TrailingHeaders.Add("grpc-status", "2");
+                response.TrailingHeaders.Add("grpc-message", "木有改动");
+                return response;
+            },
+            ( ) => HTTPUtil.GetPostResponseAsync("https://grpc.example/dm", [9], headers: null, TestContext.Current.CancellationToken)));
+
+        Assert.Contains("status=2", error.Message, StringComparison.Ordinal);
+        Assert.Contains("木有改动", error.Message, StringComparison.Ordinal);
+    }
+
+    // 未带调用方请求头时也必须声明 te，否则服务端可能不发 trailer，状态缺失会被当成功
+    [Fact]
+    public async Task PostGrpcAsync_WithoutHeaders_SendsTrailersTe( )
+    {
+        string? te = null;
+        await HttpStub.WithResponder(
+            request =>
+            {
+                te = request.Headers.TryGetValues("te", out var values) ? string.Join(",", values) : null;
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
+            },
+            ( ) => HTTPUtil.PostGrpcAsync("https://grpc.example/dm", [9], headers: null, TestContext.Current.CancellationToken));
+
+        Assert.Equal("trailers", te);
+    }
 }

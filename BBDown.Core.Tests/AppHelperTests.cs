@@ -79,4 +79,13 @@ public class AppHelperTests
 
         Assert.Equal(Encoding.UTF8.GetBytes("带 trailer 的 gRPC 帧"), GrpcUtil.ReadMessage(withTrailer));
     }
+
+    // 负数长度来自坏帧头，不能当「声明 0 字节」放行
+    [Fact]
+    public void ReadMessage_ThrowsOnNegativeDeclaredSize( )
+    {
+        byte[] data = [0, 0xFF, 0xFF, 0xFF, 0xFF, 0];
+
+        Assert.Throws<InvalidDataException>(( ) => GrpcUtil.ReadMessage(data));
+    }
 }

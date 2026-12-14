@@ -234,8 +234,11 @@ public static class HTTPUtil
             }
             else
             {
+                // 未带调用方请求头时补齐 gRPC 的最小要求：缺 te 时服务端可能不发 trailer，状态缺失会被当成功
                 request.Headers.TryAddWithoutValidation("User-Agent", "Dalvik/2.1.0 (Linux; U; Android 6.0.1; oneplus a5010 Build/V417IR) 6.10.0 os/android model/oneplus a5010 mobi_app/android build/6100500 channel/bili innerVer/6100500 osVer/6.0.1 network/2");
+                request.Headers.TryAddWithoutValidation("te", "trailers");
                 request.Headers.TryAddWithoutValidation("grpc-encoding", "gzip");
+                request.Headers.TryAddWithoutValidation("grpc-accept-encoding", "identity,gzip");
             }
 
             HttpResponseMessage? response;
@@ -295,24 +298,15 @@ public static class HTTPUtil
             : throw new HttpRequestException($"gRPC 返回错误 status={reply.Status}: {reply.Message ?? "无错误描述"}");
     }
 
+    // 状态以 trailer 为准：Trailers-Only 响应才只有响应头，两者都有时响应头可能是代理补的
     private static string? ReadGrpcMeta(HttpResponseMessage response, string name)
     {
-        if (response.Headers.TryGetValues(name, out var values)
-            || response.TrailingHeaders.TryGetValues(name, out values))
+        if (response.TrailingHeaders.TryGetValues(name, out var values)
+            || response.Headers.TryGetValues(name, out values))
         {
             return values.FirstOrDefault( );
         }
 
         return null;
     }
-}
-
-/// <summary>
-/// gRPC 响应：<c>Status</c> / <c>Message</c> 取自 <c>grpc-status</c> 与 <c>grpc-message</c>（缺失时为 null），
-/// <c>Frame</c> 是未经帧解析的响应体
-/// </summary>
-internal readonly record struct GrpcReply(string? Status, string? Message, byte[] Frame)
-{
-    /// <summary>状态缺失或为 0 时视为成功</summary>
-    public bool Ok => Status is null or "0";
 }

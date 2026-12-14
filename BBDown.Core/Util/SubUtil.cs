@@ -160,9 +160,9 @@ public static partial class SubUtil
             Type = 1,
             Spmid = "main.ugc-video-detail.0.0",
         }.ToByteArray( ));
-        var headers = AppHelper.GetHeader(cfg, BiliApi.GrpcDmView);
+        var headers = BiliHeaders.GetGrpcHeaders(cfg, BiliApi.GrpcDmView);
         var body = GrpcUtil.ReadMessage(await GetPostResponseAsync(BiliApi.GrpcDmView, payload, headers, ct));
-        var reply = new MessageParser<DmViewReply>(( ) => new DmViewReply( )).ParseFrom(body);
+        var reply = DmViewReply.Parser.ParseFrom(body);
         return reply.Subtitle?.Subtitles?
             .Select(s =>
             {

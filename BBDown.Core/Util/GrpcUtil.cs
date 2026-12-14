@@ -70,3 +70,13 @@ public static class GrpcUtil
         return output.ToArray( );
     }
 }
+
+/// <summary>
+/// gRPC 响应：<c>Status</c> / <c>Message</c> 取自 <c>grpc-status</c> 与 <c>grpc-message</c>（缺失时为 null），
+/// <c>Frame</c> 是未经帧解析的响应体，配 <see cref="GrpcUtil.ReadMessage"/> 得到 protobuf 载荷
+/// </summary>
+internal readonly record struct GrpcReply(string? Status, string? Message, byte[] Frame)
+{
+    /// <summary>状态缺失或为 0 时视为成功；个别代理会剥离 trailer，此时响应体仍由调用方解析校验</summary>
+    public bool Ok => Status is null or "0";
+}

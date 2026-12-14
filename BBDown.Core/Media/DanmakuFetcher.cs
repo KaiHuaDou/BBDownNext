@@ -39,7 +39,7 @@ public static class DanmakuFetcher
 
         var pid = long.TryParse(aid, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedAid) ? parsedAid : 0;
         var segments = SegmentCount(durSeconds);
-        var headers = AppHelper.GetHeader(cfg, BiliApi.GrpcDmSegMobile);
+        var headers = BiliHeaders.GetGrpcHeaders(cfg, BiliApi.GrpcDmSegMobile);
         var items = new List<DanmakuUtil.DanmakuItem>( );
 
         for (var start = 1; start <= segments; start += MaxConcurrency)

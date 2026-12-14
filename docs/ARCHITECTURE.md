@@ -197,7 +197,7 @@ BBDown/
 │   │   └── CommentDocument.cs      # 评论域模型（Oid + Type 定位评论区对象）
 │   │
 │   ├── Entity/             # VInfo / Page / Video / Audio / ParsedResult 等
-│   ├── Util/               # BV 转换、FileNameUtil(200 字节截断)、HTTPUtil、SignUtil(WBI)、SubUtil、GrpcUtil(gRPC 帧)、DanmakuUtil(弹幕 xml/ass)、ProgressSampler(进度采样)、PathLock(按路径串行)、ArchiveLog、Redactor、JsonUtil、Utils、ViewPointUtil
+│   ├── Util/               # BV 转换、FileNameUtil(200 字节截断)、HTTPUtil(含 gRPC 传输)、BiliHeaders(网页与 APP gRPC 请求头)、SignUtil(WBI)、SubUtil、GrpcUtil(帧与状态类型)、DanmakuUtil(弹幕 xml/ass)、ProgressSampler(进度采样)、PathLock(按路径串行)、ArchiveLog、Redactor、JsonUtil、Utils、ViewPointUtil
 │   ├── APP/                # APP gRPC 协议 (proto 生成代码)
 │   ├── Parser.cs           # 播放地址解析入口：编排 ExtractTracksAsync + 番剧分段点映射（请求构造/发送、响应导航、轨道读取已下沉到 PlayUrl/）
 │   ├── PreviewOnlyException.cs # playurl 载荷试看中止异常（is_preview=1，重试层按不可重试处理）
@@ -206,7 +206,7 @@ BBDown/
 │   ├── ResourceIdJsonConverter.cs # ResourceId JSON 序列化
 │   ├── AppEnv.cs           # 进程级环境：AppDir / CancellationToken / Cancel()
 │   ├── AppConfig.cs        # 请求级配置（cookie / token / host 三兄弟 / UA）
-│   ├── AppHelper.cs        # APP gRPC 请求构造（设备指纹 / 请求头 / PlayView 载荷）
+│   ├── AppHelper.cs        # APP PlayView 请求（载荷构造与调用）
 │   ├── BiliApi.cs          # 各接口 Host/Path 常量
 │   ├── ApiType.cs          # API 通道枚举（web / tv / app / intl）
 │   ├── Buvid.cs            # buvid3/4 获取
@@ -345,7 +345,7 @@ API 通道由 `--api web|tv|app|intl` **单选**（默认 `web`，忽略大小�
 | ---------- | -------------------------- | ---------------------- | ------------------------------------ | ------------------- |
 | 目标 Host  | `api.bilibili.com`         | `api.snm0516.aisee.tv` | `api.bilibili.tv` (gRPC)             | `api.biliintl.com`  |
 | 鉴权       | Cookie (`SESSDATA` 等)     | `access_token`         | `authorization: identify_v1 {Token}` | `access_token`      |
-| 传输       | JSON                       | JSON                   | 手写 gRPC 帧 (`AppHelper` 打包/解包) | protobuf/json       |
+| 传输       | JSON                       | JSON                   | 手写 gRPC 帧 (`GrpcUtil` 打包/解包)  | protobuf/json       |
 | WBI 签名   | 仅 UGC playurl / view / v2 | 否                     | 否                                   | 否                  |
 | 清晰度限制 | 有 res/fps                 | 无 res/fps             | 番剧仅 HEVC；码率为估算              | 由 stream_list 决定 |
 | 典型用途   | 普通视频、大会员网页内容   | 番剧/大会员 TV 接口    | 番剧 APP 接口                        | 东南亚国际版视频    |
@@ -353,7 +353,7 @@ API 通道由 `--api web|tv|app|intl` **单选**（默认 `web`，忽略大小�
 关键细节：
 
 - **WBI 签名**：仅对 **UGC** 的 playurl、`wbi/view`、`wbi/v2` 使用；当未探测到账号（`Wbi` 为空）时，所有 WBI 接口退化为不签名。番剧 / 课程的 playurl **不做 WBI 签名**。
-- **APP 端 gRPC**：非 `Grpc.Net` 客户端，而是手写 HTTP POST + gzip 帧（`AppHelper.PackMessage` / `ReadMessage`），鉴权靠 `identify_v1` 令牌头。
+- **APP 端 gRPC**：非 `Grpc.Net` 客户端，而是手写 HTTP POST + gzip 帧（`GrpcUtil.PackMessage` / `ReadMessage`），鉴权靠 `identify_v1` 令牌头。请求头统一由 `BiliHeaders.GetGrpcHeaders` 构造；业务状态由 `GrpcReply` 交调用方判断（分段弹幕以 `-304` 表示该段无内容）。
 - **playurl 请求次数**：DASH 会先按用户 `-q` 请求一次，再额外以最高清晰度（`qn=127`）请求一次以取得「免二压 / 原始画质」视频轨（两次取并集）；**FLV 始终以 `qn=127` 请求，忽略 `-q`**。
 - **v1 回退与试看判定**：WEB 番剧 / 课程 v2 接口未下发任何轨道时，回退 v1 接口（`pgc/player/web/playurl`，课程 `/pugv/` 段替换）再解析一次；payload 明示 `is_preview=1`（仅试看片段）时明确报错中止。`play_check` 存在时按范围与原因分流：`PLAY_PREVIEW` 抛 `PreviewOnlyException`、`PLAY_NONE` 与明确原因抛 `PlayRestrictedException`，两者都不重试；范围取值未知时放行。不解读其它播放端拒绝原因（DRM 等，见「加密轨道」一节）。
 - **TV 通道与竖屏**：UGC 请求固定带 `is_proj=1`，竖屏稿件不带该参数时接口只下发 480P（实测 1080×1920 与 2160×3840）；番剧请求不带。
