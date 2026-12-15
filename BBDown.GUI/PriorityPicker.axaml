@@ -11,12 +11,12 @@
                           DragDrop.DragOver="ListDragOver" DragDrop.Drop="ListDrop">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <WrapPanel />
+                        <FlexPanel Wrap="Wrap" AlignItems="FlexStart" ColumnSpacing="6" RowSpacing="6" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="gui:PriorityOption">
-                        <Border Classes="PriorityChip" Margin="0,0,6,6"
+                        <Border Classes="PriorityChip"
                                 DragDrop.AllowDrop="True"
                                 DragDrop.DragOver="ChipDragOver" DragDrop.Drop="ChipDrop"
                                 PointerPressed="ChipPointerPressed" PointerMoved="ChipPointerMoved">
@@ -42,12 +42,12 @@
                 <ItemsControl x:Name="AvailableList">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel />
+                            <FlexPanel Wrap="Wrap" AlignItems="FlexStart" ColumnSpacing="6" RowSpacing="6" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="gui:PriorityOption">
-                            <Button Classes="PriorityAdd" Click="AddClick" Content="{Binding Name}" Margin="0,0,6,6" />
+                            <Button Classes="PriorityAdd" Click="AddClick" Content="{Binding Name}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

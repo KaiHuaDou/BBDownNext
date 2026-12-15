@@ -4,7 +4,7 @@
              xmlns:gui="using:BBDown.GUI"
              RequestedThemeVariant="Default">
     <Application.Styles>
-        <FluentTheme />
+        <Fluent2Theme />
         <StyleInclude Source="avares://BBDown.GUI/Theme.axaml" />
     </Application.Styles>
     <Application.Resources>

@@ -21,7 +21,6 @@
         <PackageOutputPath>./nupkg</PackageOutputPath>
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
         <EmbedUntrackedSources>true</EmbedUntrackedSources>
-        <!-- 585 处缺注释不阻塞构建，按模块分批补 -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <WarningsNotAsErrors>$(WarningsNotAsErrors);CS1591</WarningsNotAsErrors>
         <IncludeSymbols>true</IncludeSymbols>
@@ -33,8 +32,6 @@
     <ItemGroup>
         <!-- 构建期注入源文件地址；PrivateAssets 防止流到消费方 -->
         <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
-    </ItemGroup>
-    <ItemGroup>
         <PackageReference Include="Downloader" />
         <PackageReference Include="Google.Protobuf" />
         <PackageReference Include="Grpc.Tools">

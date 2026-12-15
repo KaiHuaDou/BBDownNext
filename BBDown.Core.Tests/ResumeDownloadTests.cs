@@ -74,7 +74,7 @@ public class ResumeDownloadTests
                     request.Headers.TryGetValues("Cookie", out var cookie) ? cookie.FirstOrDefault( ) : null));
             }
 
-            if (FailingHost is not null && FailingHost.Equals(request.RequestUri!.Host, StringComparison.OrdinalIgnoreCase))
+            if (FailingHost?.Equals(request.RequestUri!.Host, StringComparison.OrdinalIgnoreCase) == true)
             {
                 await Delay( );
                 if (RedirectToUntrusted)

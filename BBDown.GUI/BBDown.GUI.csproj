@@ -23,8 +23,8 @@
         <StripSymbols>true</StripSymbols>
     </PropertyGroup>
     <ItemGroup>
-        <!-- Fluent 主题资源经 XAML 资源字典动态加载，防止裁剪器误删 -->
-        <TrimmerRootAssembly Include="Avalonia.Themes.Fluent" />
+        <!-- Fluent2 主题资源经 XAML 资源字典动态加载，防止裁剪器误删 -->
+        <TrimmerRootAssembly Include="Avalonia.Themes.Fluent2" />
         <TrimmerRootAssembly Include="Avalonia.Markup.Xaml" />
     </ItemGroup>
     <PropertyGroup Condition="$(Configuration)==Debug">
@@ -37,7 +37,7 @@
         <PackageReference Include="Avalonia" />
         <PackageReference Include="Avalonia.Desktop" />
         <PackageReference Include="Avalonia.Fonts.Inter" />
-        <PackageReference Include="Avalonia.Themes.Fluent" />
+        <PackageReference Include="Avalonia.Themes.Fluent2" />
         <PackageReference Include="YY-Thunks" Condition="'$(Win7Compatitable)' == 'true'" />
         <PackageReference Include="VC-LTL" Condition="'$(Win7Compatitable)' == 'true'" />
     </ItemGroup>

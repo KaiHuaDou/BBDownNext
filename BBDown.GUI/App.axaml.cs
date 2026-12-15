@@ -26,6 +26,10 @@ public partial class App : Application
 
     public static AppBuilder BuildAvaloniaApp( )
     {
-        return AppBuilder.Configure<App>( ).UsePlatformDetect( ).WithInterFont( );
+        return AppBuilder.Configure<App>( )
+            .UsePlatformDetect( )
+            .WithInterFont( )
+            // DWM 独立翻转降低呈现延迟，代价是每个窗口持有两份全尺寸缓冲
+            .With(new Win32PlatformOptions { UseCompositionSwapChain = true });
     }
 }
