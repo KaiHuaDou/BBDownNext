@@ -233,8 +233,8 @@ packages:
     resolution: {integrity: sha512-mE7CnaDw8d6YZeACu9N6OVAI/XJ0G4QmWGBfQ0jC+1UOvZheAwPeygLhDZ1sCce9lR4q/NuCfa4r6Jqs86Mgcg==}
     engines: {node: '>=6.9.0'}
 
-  '@bramus/specificity@2.4.5':
-    resolution: {integrity: sha512-TWjoxMCb5z1j19ZAVlGIkRkoq22F9F1+s+sTcJcw3GN+sEj/ZhWD+PPyol0feaRGZyajOA22FTCv95Ow26i6iA==}
+  '@bramus/specificity@2.4.6':
+    resolution: {integrity: sha512-ehaDN0FslKvgpagkz74OxIHfQoqsHTAUkU2UdJsk9b3nyMgmXAc0pVm5gtyHX+0ltpbrKFEBsFiXIuSairsttA==}
     hasBin: true
 
   '@csstools/color-helpers@6.1.3':
@@ -1061,8 +1061,8 @@ packages:
   alien-signals@3.2.1:
     resolution: {integrity: sha512-I8FjmltrfnDFoZedi5CG8DghVYNhzb/Ijluz7tCSJH0xpd0484Kowhbb1XDYOxfJpU1p5wnM2X54dA+IfGyD1g==}
 
-  ansis@4.5.0:
-    resolution: {integrity: sha512-KwIVkfFfJSSzBmZhDGuTmkhWqTdyB5oNVzzznBJbBZ5bZtHiqSrcugRF0RKJKT4Ss3d7ZrcjnlFVDlQNmtWfWw==}
+  ansis@4.5.1:
+    resolution: {integrity: sha512-2YNYi/Tu5BEzJw94iAS0W5WC7crcZBY5uLTc+rh360JQ6kIRQoNdRBqu7DSpu/hv2Y+PKkknZGI4H1SJzWdEig==}
     engines: {node: '>=14'}
 
   assertion-error@2.0.1:
@@ -1202,8 +1202,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  electron-to-chromium@1.5.506:
-    resolution: {integrity: sha512-JhFskueBono6E/zOUXtRaCigBZ/jMcHXk5xhm3yIoQxTTSjmtff89uj8JbI7xUxRYuTJ5FhArUlfqF1MkD+wjw==}
+  electron-to-chromium@1.5.507:
+    resolution: {integrity: sha512-uR9fQz2A5gviIOJueAb53QLIG6TnKByiRDREx3qSw1lNNt1shbwkMd6Is4VvZiJMvSadFtIq4GjmvDpp5HaNbw==}
 
   entities@7.0.1:
     resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
@@ -1425,8 +1425,8 @@ packages:
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
 
-  magic-string@1.4.5:
-    resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
+  magic-string@1.5.0:
+    resolution: {integrity: sha512-BwC5l3uC6a3G0/UsDKnicfm5ZMaXbvHxwxqMuAlJ4mhdEMgkYA/+1MhKTXEbhFYfbXfiaBUHHnf0Ye0r7mTXaw==}
 
   mdn-data@2.27.1:
     resolution: {integrity: sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==}
@@ -2119,7 +2119,7 @@ snapshots:
       '@babel/helper-string-parser': 7.29.17
       '@babel/helper-validator-identifier': 7.29.17
 
-  '@bramus/specificity@2.4.5':
+  '@bramus/specificity@2.4.6':
     dependencies:
       css-tree: 3.2.1
 
@@ -2470,7 +2470,7 @@ snapshots:
       chokidar: 5.0.0
       colorette: 2.0.20
       consola: 3.4.2
-      magic-string: 1.4.5
+      magic-string: 1.5.0
       pathe: 2.0.3
       perfect-debounce: 2.1.0
       tinyglobby: 0.2.17
@@ -2485,7 +2485,7 @@ snapshots:
 
   '@unocss/core@66.14.0':
     dependencies:
-      magic-string: 1.4.5
+      magic-string: 1.5.0
       unconfig: 7.5.0
 
   '@unocss/extractor-arbitrary-variants@66.14.0':
@@ -2501,7 +2501,7 @@ snapshots:
       '@unocss/preset-mini': 66.14.0
       '@unocss/rule-utils': 66.14.0
       devframe: 1.2.6(cac@7.1.1)(srvx@1.0.10)
-      magic-string: 1.4.5
+      magic-string: 1.5.0
       tinyglobby: 0.2.17
       unplugin-utils: 0.3.2
     optionalDependencies:
@@ -2571,7 +2571,7 @@ snapshots:
       '@unocss/config': 66.14.0
       '@unocss/core': 66.14.0
       chokidar: 5.0.0
-      magic-string: 1.4.5
+      magic-string: 1.5.0
       pathe: 2.0.3
       tinyglobby: 0.2.17
       unplugin-utils: 0.3.2
@@ -2581,12 +2581,12 @@ snapshots:
   '@unocss/rule-utils@66.14.0':
     dependencies:
       '@unocss/core': 66.14.0
-      magic-string: 1.4.5
+      magic-string: 1.5.0
 
   '@unocss/transformer-attributify-jsx@66.14.0(@oxc-project/types@0.161.0)(rolldown@1.4.0)':
     dependencies:
       '@unocss/core': 66.14.0
-      magic-string: 1.4.5
+      magic-string: 1.5.0
       oxc-parser: 0.153.0
       oxc-walker: 1.1.1(@oxc-project/types@0.161.0)(oxc-parser@0.153.0)(rolldown@1.4.0)
     transitivePeerDependencies:
@@ -2602,7 +2602,7 @@ snapshots:
       '@unocss/core': 66.14.0
       '@unocss/rule-utils': 66.14.0
       css-tree: 3.2.1
-      magic-string: 1.4.5
+      magic-string: 1.5.0
 
   '@unocss/transformer-variant-group@66.14.0':
     dependencies:
@@ -2615,7 +2615,7 @@ snapshots:
       '@unocss/core': 66.14.0
       '@unocss/inspector': 66.14.0(cac@7.1.1)(srvx@1.0.10)(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0))
       chokidar: 5.0.0
-      magic-string: 1.4.5
+      magic-string: 1.5.0
       pathe: 2.0.3
       tinyglobby: 0.2.17
       unplugin-utils: 0.3.2
@@ -2637,7 +2637,7 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
-      magic-string: 1.4.5
+      magic-string: 1.5.0
     optionalDependencies:
       vite: 8.4.3(@types/node@26.6.12)(jiti@2.7.0)
 
@@ -2806,7 +2806,7 @@ snapshots:
 
   alien-signals@3.2.1: {}
 
-  ansis@4.5.0: {}
+  ansis@4.5.1: {}
 
   assertion-error@2.0.1: {}
 
@@ -2830,7 +2830,7 @@ snapshots:
     dependencies:
       baseline-browser-mapping: 2.11.44
       caniuse-lite: 1.0.30001833
-      electron-to-chromium: 1.5.506
+      electron-to-chromium: 1.5.507
       node-releases: 2.0.69
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
 
@@ -2919,7 +2919,7 @@ snapshots:
       minimatch: 10.2.6
       semver: 7.8.6
 
-  electron-to-chromium@1.5.506: {}
+  electron-to-chromium@1.5.507: {}
 
   entities@7.0.1: {}
 
@@ -3007,7 +3007,7 @@ snapshots:
     dependencies:
       '@asamuzakjp/css-color': 7.2.0
       '@asamuzakjp/dom-selector': 10.0.9
-      '@bramus/specificity': 2.4.5
+      '@bramus/specificity': 2.4.6
       '@csstools/css-syntax-patches-for-csstree': 1.1.17(css-tree@3.2.1)
       '@exodus/bytes': 1.16.0
       css-tree: 3.2.1
@@ -3093,7 +3093,7 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  magic-string@1.4.5:
+  magic-string@1.5.0:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
@@ -3421,7 +3421,7 @@ snapshots:
 
   vite-plugin-inspect@11.4.1(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0)):
     dependencies:
-      ansis: 4.5.0
+      ansis: 4.5.1
       error-stack-parser-es: 1.0.5
       obug: 2.2.1
       ohash: 2.0.12
@@ -3481,7 +3481,7 @@ snapshots:
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
-      magic-string: 1.4.5
+      magic-string: 1.5.0
       obug: 3.0.0
       picomatch: 4.0.7
       std-env: 4.3.0

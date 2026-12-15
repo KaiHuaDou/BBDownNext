@@ -104,7 +104,7 @@ public static class WorkSetup
             return DanmakuFormatInfo.DefaultFormats;
         }
 
-        var formats = myOption.DownloadDanmakuFormats.Replace("，", ",").ToLower( ).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var formats = myOption.DownloadDanmakuFormats.Replace("，", ",").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (formats.Any(format => !DanmakuFormatInfo.AllFormatNames.Contains(format)))
         {
             LogError($"包含不支持的下载弹幕格式：{myOption.DownloadDanmakuFormats}。");
@@ -121,7 +121,7 @@ public static class WorkSetup
             return CommentFormatInfo.DefaultFormats;
         }
 
-        var formats = myOption.CommentFormats.Replace("，", ",").ToLower( ).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var formats = myOption.CommentFormats.Replace("，", ",").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (formats.Any(format => !CommentFormatInfo.AllFormatNames.Contains(format)))
         {
             LogError($"包含不支持的评论导出格式：{myOption.CommentFormats}。");

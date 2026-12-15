@@ -1,4 +1,4 @@
-#pragma warning disable CA1308, CS8600, CS8602 // CA1308：API 通道等枚举名取小写作 UI 标签，以 Core 枚举为单一来源；CS8600/CS8602：Avalonia 源生成的 x:Name 控件字段可空
+#pragma warning disable CS8600, CS8602 // Avalonia 源生成的 x:Name 控件字段可空
 
 using System;
 using System.Collections.ObjectModel;

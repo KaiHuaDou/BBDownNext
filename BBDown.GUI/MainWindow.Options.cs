@@ -1,4 +1,4 @@
-#pragma warning disable CA1308, CS8600, CS8602 // CA1308：格式名取枚举名小写，与 Core 解析器共用同一来源；CS8600/CS8602：Avalonia 源生成的 x:Name 控件字段可空
+#pragma warning disable CS8600, CS8602 // Avalonia 源生成的 x:Name 控件字段可空
 
 using System;
 using System.Linq;

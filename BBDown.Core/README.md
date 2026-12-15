@@ -2,7 +2,7 @@
 
 哔哩哔哩下载核心库：解析、DASH / FLV 下载、混流、直播录制、登录、字幕与弹幕。可嵌入其他 .NET 项目，不依赖命令行或图形界面。
 
-> 包名 `BBDownNext.Core`，目标框架 `net11.0`，AOT 兼容。
+> 包名 `BBDownNext.Core`，目标框架 `net10.0` 与 `net11.0`，AOT 兼容。
 
 ## 安装
 

@@ -5,20 +5,29 @@ public class DanmakuFormatInfoTests
     [Theory]
     [InlineData("xml", DanmakuFormat.Xml)]
     [InlineData("ass", DanmakuFormat.Ass)]
+    [InlineData("XML", DanmakuFormat.Xml)]
+    [InlineData("Ass", DanmakuFormat.Ass)]
     public void FromFormatName_KnownNames(string name, DanmakuFormat expected)
     {
         Assert.Equal(expected, DanmakuFormatInfo.FromFormatName(name));
     }
 
     [Theory]
-    [InlineData("XML")]   // switch 区分大小写，大写不命中
-    [InlineData("Ass")]
     [InlineData("json")]
     [InlineData("")]
     [InlineData(" srt")]
     public void FromFormatName_FallsBackToXml(string name)
     {
-        // 未知 / 大小写不符一律回退到 Xml（默认格式），避免下载静默失败
+        // 未知值回退到 Xml（默认格式）
         Assert.Equal(DanmakuFormat.Xml, DanmakuFormatInfo.FromFormatName(name));
+    }
+
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("XML")]
+    [InlineData("Ass")]
+    public void AllFormatNames_Contains_IgnoresCase(string name)
+    {
+        Assert.Contains(name, DanmakuFormatInfo.AllFormatNames);
     }
 }

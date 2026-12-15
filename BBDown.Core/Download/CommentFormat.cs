@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace BBDown.Core.Download;
@@ -30,18 +31,19 @@ public static class CommentFormatInfo
     public static readonly CommentFormat[] DefaultFormats = [CommentFormat.Json, CommentFormat.Txt];
     // 可选项
     /// <summary>
-    /// 可选的格式名（小写）
+    /// 可选的格式名集合，值为小写，匹配忽略大小写
     /// </summary>
-    public static readonly string[] AllFormatNames =
-        [.. Enum.GetNames<CommentFormat>( ).Select(f => f.ToLower( ))];
+    public static readonly IReadOnlySet<string> AllFormatNames = new HashSet<string>(
+        Enum.GetNames<CommentFormat>( ).Select(f => f.ToLowerInvariant( )),
+        StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 按小写名取格式；未知值按 `json`
+    /// 按名称取格式，忽略大小写；未知值按 `json`
     /// </summary>
     /// <param name="formatName">格式名，忽略大小写</param>
     public static CommentFormat FromFormatName(string formatName)
     {
-        return formatName switch
+        return formatName.ToLowerInvariant( ) switch
         {
             "json" => CommentFormat.Json,
             "txt" => CommentFormat.Txt,

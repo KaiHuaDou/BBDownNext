@@ -35,6 +35,7 @@ dotnet_diagnostic.CA1303.severity = none # 允许忽略本地化问题
 dotnet_diagnostic.CA1304.severity = none # 允许依赖隐式区域性
 dotnet_diagnostic.CA1305.severity = none # 区域敏感格式，本工具显示层不涉及多语言格式化
 dotnet_diagnostic.CA1307.severity = none # 允许忽略 StringComparison 以保持默认
+dotnet_diagnostic.CA1308.severity = none # 允许按业务约定使用小写（格式名、产物扩展名、协议 hex）
 dotnet_diagnostic.CA1310.severity = none # 允许忽略 StringComparison 以保持默认
 dotnet_diagnostic.CA1311.severity = none # 允许依赖隐式区域性
 dotnet_diagnostic.CA1515.severity = none # 有利于性能优化

@@ -30,6 +30,11 @@
     - 核心库附 SourceLink，符号包的异常栈可定位到对应提交的源码；公开面收窄到库 API、宿主接入与领域模型，其余实现类型改为内部，公开成员补齐 XML 文档
     - 每次发版经 nuget.org 可信发布推送 nupkg 与 snupkg，不再保存长期 API key
 
+- **核心库 `net10.0` 目标**
+    - `BBDownNext.Core` 同时提供 `net10.0` 与 `net11.0` 资产，net10 宿主可直接引用；`ResourceId` 的 `closed` 约束在 net10 下由编译期注入的特性保持
+- **格式名忽略大小写**
+    - `--danmaku-formats` / `--comments-formats` 与 serve 请求的同名字段接受任意大小写，未知值按默认格式
+
 ## [v2.3.2]
 
 ### 修复
