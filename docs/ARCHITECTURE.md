@@ -433,7 +433,7 @@ playurl 对部分版权内容下发加密轨道（密文为 CENC cbcs 一类）�
 
 - **调起**（`BBDown.Core/Download/PostProcessClient.cs`：`TryProcessAsync` / `Configure`）：`--post-process <exe>` 由 `CommandLineInvoker` 经 `PostProcessClient.Configure` 注册；对每条 DASH 轨写请求 JSON（`PostProcessRequest`：`Aid` / `Cid` / `Kind` / `TrackPath` / `DestPath` / `Ffmpeg`），以请求文件路径为唯一参数调起外部进程，20 秒超时。请求只携带轨道定位与本地路径，**不携带任何加密特征与凭据**。
 - **接入点与降级**（`BBDown.Core/Media/DashDownload.cs`：`TryPostProcessAsync`）：DASH 轨下载完成后对视频轨 / 音频轨 / 背景音 / 配音轨统一处理——进程退出码为 0 且产物非空时，产物覆盖原轨参与混流；退出码 0 且无产物视为无需处理；未配置 `--post-process` / 进程不可用 / 超时 / 失败，一律静默保留原文件，原文件照常参与混流。FLV 分支与直播录制不经此路径（直播对带加密标记的流直接跳过，见 `LiveFetcher`）。
-- **示例插件**：`Plugins/BBDown.Sample`（主仓库内置）即协议的最小实现与模板，演示请求字段访问与「无需处理」含义（构建与使用见其 [README](./Plugins/BBDown.Sample/README.md)）；文件交换协议见 [PROTOCOL.md](./PROTOCOL.md)。
+- **示例插件**：`Plugins/BBDown.Sample`（主仓库内置）即协议的最小实现与模板，读取请求后把轨道复制到 `DestPath` 以 0 退出，演示字段访问与成功产物路径（构建与使用见其 [README](../Plugins/BBDown.Sample/README.md)）；文件交换协议见 [PROTOCOL.md](./PROTOCOL.md)。
 
 ---
 

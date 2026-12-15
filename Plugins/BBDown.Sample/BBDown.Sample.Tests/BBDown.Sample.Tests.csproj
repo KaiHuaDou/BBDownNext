@@ -3,8 +3,9 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <IsPackable>false</IsPackable>
-        <!-- 直接走 Microsoft Testing Platform 原生运行器，不再经过 VSTest -->
+        <!-- 直接走 Microsoft Testing Platform 原生运行器 -->
         <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+        <!-- 让 dotnet test 走 MTP 集成，避免无 VSTest 适配器时空跑 -->
         <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
     </PropertyGroup>
 

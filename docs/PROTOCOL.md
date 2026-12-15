@@ -61,4 +61,4 @@ PascalCase 序列化，字段如下：
 
 ## 示例插件
 
-`Plugins/BBDown.Sample` 是最小实现，也作为新插件模板：读取请求 JSON 后不处理，以 0 退出且不写产物，演示字段访问与「无需处理」的含义。实际插件应把产物写入 `DestPath` 后以 0 退出，失败返回非 0。构建与使用见其 [README](../Plugins/BBDown.Sample/README.md)。
+`Plugins/BBDown.Sample` 是最小实现，也作为新插件模板：读取请求 JSON，将 `TrackPath` 复制到 `DestPath` 后以 0 退出，演示成功产物路径与字段访问。实际插件把复制换为解密或转码；无需处理时以 0 退出且不写 `DestPath`，失败返回非 0。构建与使用见其 [README](../Plugins/BBDown.Sample/README.md)。

@@ -37,6 +37,9 @@
     - `BBDownNext.Core` 同时提供 `net10.0` 与 `net11.0` 资产，net10 宿主可直接引用；`ResourceId` 的 `closed` 约束在 net10 下由编译期注入的特性保持
 - **格式名忽略大小写**
     - `--danmaku-formats` / `--comments-formats` 与 serve 请求的同名字段接受任意大小写，未知值按默认格式
+- **示例插件 `Plugins/BBDown.Sample`**
+    - 升级到 .NET 11，独立构建配置与测试包版本随主仓库更新
+    - 插件内定义源生成上下文解析请求 JSON，把轨道复制到 `DestPath` 以 0 退出并补齐退出码约定，演示成功产物路径
 
 ## [v2.3.2]
 

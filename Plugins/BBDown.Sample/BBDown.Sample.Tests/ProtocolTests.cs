@@ -1,11 +1,12 @@
 using System.Text.Json;
 
 using BBDown.Core.Download;
+using BBDown.Sample;
 
 namespace BBDown.Sample.Tests;
 
-// 协议约定测试：主程序以 PascalCase 序列化请求 JSON，Sample 复用主程序同款源生成器上下文
-// PostProcessJsonContext 反序列化，字段名与值必须严格相符（模板的核心约定）
+// 协议约定测试：主程序以 PascalCase 写请求 JSON，示例插件用 SampleJsonContext 反序列化
+// BBDown.Core 的 PostProcessRequest，字段名与值必须严格相符（模板的核心约定）
 public class ProtocolTests
 {
     [Fact]
@@ -14,7 +15,7 @@ public class ProtocolTests
         const string json =
             """{"Aid":"170001","Cid":"283298412","Kind":"video","TrackPath":"D:\\Downloads\\video.m4s","DestPath":"D:\\Downloads\\video.m4s.out.mp4","Ffmpeg":"D:\\ffmpeg\\bin\\ffmpeg.exe"}""";
 
-        var request = JsonSerializer.Deserialize(json, PostProcessJsonContext.Default.PostProcessRequest);
+        var request = JsonSerializer.Deserialize(json, SampleJsonContext.Default.PostProcessRequest);
 
         Assert.NotNull(request);
         Assert.Equal("170001", request!.Aid);
@@ -26,13 +27,12 @@ public class ProtocolTests
     }
 
     [Fact]
-    public void RequestJson_RoundTripsThroughMainProcessContext( )
+    public void RequestJson_SerializesProtocolFieldNames( )
     {
         var request = new PostProcessRequest("1", "2", "audio", "a.m4s", "a.out.mp4", "ffmpeg");
 
-        var json = JsonSerializer.Serialize(request, PostProcessJsonContext.Default.PostProcessRequest);
-        var back = JsonSerializer.Deserialize(json, PostProcessJsonContext.Default.PostProcessRequest);
+        var json = JsonSerializer.Serialize(request, SampleJsonContext.Default.PostProcessRequest);
 
-        Assert.Equal(request, back);
+        Assert.Equal("""{"Aid":"1","Cid":"2","Kind":"audio","TrackPath":"a.m4s","DestPath":"a.out.mp4","Ffmpeg":"ffmpeg"}""", json);
     }
 }

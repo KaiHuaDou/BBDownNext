@@ -64,6 +64,7 @@ jobs:
         run: |
           dotnet test BBDown.Tests/BBDown.Tests.csproj --configuration ${{ env.BUILD_CONFIG }} --verbosity minimal -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --report-trx --report-trx-filename test-results.trx
           dotnet test BBDown.Core.Tests/BBDown.Core.Tests.csproj --configuration ${{ env.BUILD_CONFIG }} --verbosity minimal -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --report-trx --report-trx-filename test-results.trx
+          dotnet test Plugins/BBDown.Sample/BBDown.Sample.slnx --configuration ${{ env.BUILD_CONFIG }} --verbosity minimal
 
       - name: Upload test results
         if: always()
