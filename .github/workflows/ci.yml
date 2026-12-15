@@ -10,6 +10,7 @@ on:
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE.md"
       - ".github/workflows/gui.yml"
+      - ".github/workflows/gui-macos.yml"
       - "BBDown.GUI/**"
   pull_request:
     branches: ["main"]
@@ -20,6 +21,7 @@ on:
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE.md"
       - ".github/workflows/gui.yml"
+      - ".github/workflows/gui-macos.yml"
       - "BBDown.GUI/**"
   workflow_dispatch:
 
@@ -44,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
 
@@ -196,44 +198,6 @@ jobs:
         with:
           name: BBDown_win7_x64
           path: artifact-win7/BBDown-win7-x64.exe
-          retention-days: 7
-
-  build-macos:
-    name: Build macOS (${{ matrix.rid }})
-    needs: [test, build-webui]
-    runs-on: macos-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        rid: [osx-x64, osx-arm64]
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Download WebUI dist
-        uses: actions/download-artifact@v8
-        with:
-          name: webui-dist
-          path: BBDown.WebUI/dist
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: "./global.json"
-          cache: true
-          cache-dependency-path: "**/Directory.Packages.props"
-
-      - name: Publish
-        run: dotnet publish BBDown -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact
-
-      - name: Stage artifact
-        run: mv artifact/BBDown artifact/BBDown-${{ matrix.rid }}
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: BBDown_${{ matrix.rid }}
-          path: artifact/BBDown-${{ matrix.rid }}
           retention-days: 7
 
   build-linux:

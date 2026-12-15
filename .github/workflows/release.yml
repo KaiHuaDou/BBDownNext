@@ -36,12 +36,22 @@ jobs:
         run: |
           for wf in ci.yml gui.yml; do
             RUN=$(gh run list --workflow "$wf" --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
-            if [ -z "$RUN" ]; then
+            if [ -z "$RUN" ] || [ "$RUN" = "null" ]; then
               echo "::error::$wf 没有成功运行，无法复用产物（请先等 main 上的构建变绿）"
               exit 1
             fi
             echo "$wf 复用运行 $RUN"
             gh run download "$RUN" --pattern 'BBDown_*' --dir artifacts
+          done
+          # macOS 独立工作流：没有成功运行或下载失败只告警，不阻断其他平台发版
+          for wf in macos.yml gui-macos.yml; do
+            RUN=$(gh run list --workflow "$wf" --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ -z "$RUN" ] || [ "$RUN" = "null" ]; then
+              echo "::warning::$wf 没有成功运行，跳过其 macOS 产物"
+              continue
+            fi
+            echo "$wf 复用运行 $RUN"
+            gh run download "$RUN" --pattern 'BBDown_*' --dir artifacts || echo "::warning::$wf 产物下载失败，跳过其 macOS 产物"
           done
 
       - name: Flatten artifacts

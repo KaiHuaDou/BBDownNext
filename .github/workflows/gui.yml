@@ -78,37 +78,6 @@ jobs:
           path: BBDown.GUI-win7-x64.zip
           retention-days: 7
 
-  build-macos:
-    name: Build GUI (${{ matrix.rid }})
-    runs-on: macos-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        rid: [osx-x64, osx-arm64]
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: "./global.json"
-          cache: true
-          cache-dependency-path: "**/Directory.Packages.props"
-
-      - name: Publish (AOT)
-        run: dotnet publish BBDown.GUI -c ${{ env.BUILD_CONFIG }} -r ${{ matrix.rid }} -o artifact
-
-      - name: Package artifact
-        run: cd artifact && zip -r "../BBDown.GUI-${{ matrix.rid }}.zip" .
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: BBDown_GUI_${{ matrix.rid }}
-          path: BBDown.GUI-${{ matrix.rid }}.zip
-          retention-days: 7
-
   build-linux:
     name: Build GUI (glibc) (${{ matrix.rid }})
     runs-on: ${{ matrix.runner }}
