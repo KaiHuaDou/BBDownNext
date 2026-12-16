@@ -73,7 +73,7 @@ internal static class SubCommands
 
     public static Command ServeCommand( )
     {
-        var command = new Command("serve", "以服务器模式运行")
+        var command = new Command("serve", "以服务器模式运行；选项可由 BBDOWN_ 前缀的环境变量提供，命令行优先")
         {
             new Option<string>("--listen", "-l")
             {
@@ -185,27 +185,27 @@ internal static class SubCommands
         // server.Run 阻塞整个进程生命周期直到关服：挪到线程池让 InvokeAsync 真正异步等待
         // 也与 login 命令的真异步动作一致
         command.SetAction(result => Task.Run(( ) => StartServer(new ServeConfig(
-            ListenUrl: result.GetValue<string>("--listen"),
-            WorkDir: result.GetValue<string>("--work-dir"),
-            ServeToken: result.GetValue<string>("--serve-token"),
-            Host: result.GetValue<string>("--api-host"),
-            EpHost: result.GetValue<string>("--api-ep-host"),
-            TvHost: result.GetValue<string>("--api-tv-host"),
-            CorsOrigin: result.GetValue<string>("--cors-origin"),
-            MaxConcurrent: result.GetValue<int>("--max-concurrent"),
-            Cookie: result.GetValue<string>("--cookie"),
-            AccessToken: result.GetValue<string>("--access-token"),
-            UseAria2c: result.GetValue<bool>("--aria2c"),
-            FFmpegPath: result.GetValue<string>("--ffmpeg-path"),
-            Mp4boxPath: result.GetValue<string>("--mp4box-path"),
-            Aria2cPath: result.GetValue<string>("--aria2c-path"),
-            Aria2cArgs: result.GetValue<string>("--aria2c-args"),
-            PostProcessPath: result.GetValue<string>("--post-process"),
-            UserAgent: result.GetValue<string>("--user-agent"),
-            Debug: result.GetValue<bool>("--debug"),
-            FilePattern: result.GetValue<string>("--file-pattern"),
-            MultiFilePattern: result.GetValue<string>("--multi-file-pattern"),
-            EnableWebUi: result.GetValue<bool>("--webui")))));
+            ListenUrl: ServeEnvironment.String(result, "--listen"),
+            WorkDir: ServeEnvironment.String(result, "--work-dir"),
+            ServeToken: ServeEnvironment.String(result, "--serve-token"),
+            Host: ServeEnvironment.String(result, "--api-host"),
+            EpHost: ServeEnvironment.String(result, "--api-ep-host"),
+            TvHost: ServeEnvironment.String(result, "--api-tv-host"),
+            CorsOrigin: ServeEnvironment.String(result, "--cors-origin"),
+            MaxConcurrent: ServeEnvironment.Int(result, "--max-concurrent"),
+            Cookie: ServeEnvironment.String(result, "--cookie"),
+            AccessToken: ServeEnvironment.String(result, "--access-token"),
+            UseAria2c: ServeEnvironment.Bool(result, "--aria2c"),
+            FFmpegPath: ServeEnvironment.String(result, "--ffmpeg-path"),
+            Mp4boxPath: ServeEnvironment.String(result, "--mp4box-path"),
+            Aria2cPath: ServeEnvironment.String(result, "--aria2c-path"),
+            Aria2cArgs: ServeEnvironment.String(result, "--aria2c-args"),
+            PostProcessPath: ServeEnvironment.String(result, "--post-process"),
+            UserAgent: ServeEnvironment.String(result, "--user-agent"),
+            Debug: ServeEnvironment.Bool(result, "--debug"),
+            FilePattern: ServeEnvironment.String(result, "--file-pattern"),
+            MultiFilePattern: ServeEnvironment.String(result, "--multi-file-pattern"),
+            EnableWebUi: ServeEnvironment.Bool(result, "--webui")))));
         return command;
     }
 

@@ -159,20 +159,43 @@ nilaoda/BBDown 的增强分支，上游已归档。跨平台哔哩哔哩视频�
 
 - 发布版本：[Releases](https://github.com/KaiHuaDou/BBDownNext/releases)
 - 构建版本：[Actions](https://github.com/KaiHuaDou/BBDownNext/actions)
-- .NET 全局工具：`dotnet tool install -g BBDownNext`
 
 Windows 7 使用 `BBDown-win7-x64` 产物，并先安装 [KB3140245](https://support.microsoft.com/help/3140245)（TLS 1.1 / 1.2）。
 
-## Docker
+### NuGet
 
-仓库根目录的 `Dockerfile` 基于 `linux-musl-x64` 静态产物，运行时镜像自带 FFmpeg。
+| 包名              | 类型     | 用途                                                     |
+| ----------------- | -------- | -------------------------------------------------------- |
+| `BBDownNext`      | 全局工具 | CLI，安装后命令为 `BBDown`                               |
+| `BBDownNext.Core` | 类库     | 解析、下载、混流、直播录制等核心能力，可嵌入其他 .NET 项目 |
+
+全局工具：
 
 ```bash
-docker build -t bbdown .
-docker run --rm -v "$PWD:/downloads" bbdown --work-dir /downloads "https://www.bilibili.com/video/BV16h4y137YS"
+dotnet tool install -g BBDownNext
+dotnet tool update -g BBDownNext
 ```
 
-产物无动态依赖，也可直接 `COPY` 进 `scratch` / `distroless` 镜像运行；混流需镜像自带 FFmpeg，或加 `--mux none` 跳过混流。
+核心库（目标框架 `net10.0` 与 `net11.0`，AOT 兼容）：
+
+```bash
+dotnet add package BBDownNext.Core
+```
+
+用法与宿主集成见 [BBDown.Core/README.md](./BBDown.Core/README.md)。
+
+### Docker
+
+容器以 `serve` 模式常驻，镜像多阶段构建并自动嵌入 `BBDown.WebUI`；接口见 [API.md](./docs/API.md)。
+
+使用根目录 [docker-compose.yml](./docker-compose.yml)：按文件内注释修改域名、令牌与凭据，再选择反向代理启动：
+
+```bash
+docker compose --profile caddy up -d --build
+docker compose --profile nginx up -d --build
+```
+
+`caddy` 自动申请 HTTPS 证书；`nginx` 使用内嵌配置，证书自备，放在 `./certs`。
 
 ## 构建
 

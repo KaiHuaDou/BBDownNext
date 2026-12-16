@@ -42,6 +42,13 @@
 - **示例插件 `Plugins/BBDown.Sample`**
     - 升级到 .NET 11，独立构建配置与测试包版本随主仓库更新
     - 插件内定义源生成上下文解析请求 JSON，把轨道复制到 `DestPath` 以 0 退出并补齐退出码约定，演示成功产物路径
+- **serve 环境变量**
+    - 全部选项可由 `BBDOWN_` 前缀环境变量提供，命令行显式给出时优先
+- **Docker 部署**
+    - 镜像多阶段构建并自动嵌入 WebUI，容器以 `serve` 模式常驻
+    - 新增 `docker-compose.yml`，caddy 自动证书与 nginx 内嵌配置两种反代二选一
+- **README**
+    - 安装章节增加 NuGet 工具包与核心库说明，Docker 一节改为 Compose 部署
 
 ## [v2.3.2]
 

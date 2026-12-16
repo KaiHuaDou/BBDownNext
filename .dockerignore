@@ -8,7 +8,9 @@
 Plugins
 bilibili-API-collect
 docs
-node_modules
+**/node_modules
+BBDown.WebUI/dist
+.env
 **/memory
 **/probe
 **/reports
