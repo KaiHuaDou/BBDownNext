@@ -9,20 +9,25 @@ on:
       - "LICENSE"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE.md"
-      - ".github/workflows/gui.yml"
-      - ".github/workflows/gui-macos.yml"
-      - "BBDown.GUI/**"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/release.yml"
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - "Plugins/**"
   pull_request:
     branches: ["main"]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - "**/*.md"
       - "docs/**"
       - "LICENSE"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE.md"
-      - ".github/workflows/gui.yml"
-      - ".github/workflows/gui-macos.yml"
-      - "BBDown.GUI/**"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/release.yml"
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - "Plugins/**"
   workflow_dispatch:
 
 concurrency:
@@ -38,12 +43,47 @@ env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
   BUILD_CONFIG: Release
 
-# macOS 运行器单独成工作流：排队或失败只影响 macOS，测试、CLI 与 WebUI 构建共享同一台运行器
+# macOS 运行器单独成工作流：排队或失败只影响 macOS；WebUI 在 Ubuntu 上构建，测试、CLI 与 GUI 共享一台 macOS 运行器顺序执行
 jobs:
+  build-webui:
+    name: Build WebUI (dist)
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
+        with:
+          version: 12
+          runtime: node@26
+          cache: true
+          cache-dependency-path: BBDown.WebUI/pnpm-lock.yaml
+          install: false
+
+      - name: Install
+        working-directory: BBDown.WebUI
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        working-directory: BBDown.WebUI
+        run: pnpm build
+
+      - name: Upload dist
+        uses: actions/upload-artifact@v7
+        with:
+          name: webui-dist
+          path: BBDown.WebUI/dist
+          retention-days: 7
+
   macos:
     name: macOS (test + build)
-    runs-on: macos-latest
-    timeout-minutes: 60
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    needs: build-webui
+    # 固定镜像标签，避开 macos-latest 迁移与 arm64 容量波动
+    runs-on: macos-15
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
 
@@ -53,6 +93,12 @@ jobs:
           global-json-file: "./global.json"
           cache: true
           cache-dependency-path: "**/Directory.Packages.props"
+
+      - name: Download WebUI dist
+        uses: actions/download-artifact@v8
+        with:
+          name: webui-dist
+          path: BBDown.WebUI/dist
 
       - name: Run tests with coverage
         run: |
@@ -102,23 +148,6 @@ jobs:
           print(text, end="")
           PY
 
-      - name: Setup pnpm and Node.js
-        uses: pnpm/setup@v3
-        with:
-          version: 12
-          runtime: node@26
-          cache: true
-          cache-dependency-path: BBDown.WebUI/pnpm-lock.yaml
-          install: false
-
-      - name: Install WebUI dependencies
-        working-directory: BBDown.WebUI
-        run: pnpm install --frozen-lockfile
-
-      - name: Build WebUI dist
-        working-directory: BBDown.WebUI
-        run: pnpm build
-
       - name: Publish (AOT)
         run: |
           dotnet publish BBDown -r osx-arm64 -c ${{ env.BUILD_CONFIG }} -o artifact-osx-arm64
@@ -141,4 +170,28 @@ jobs:
         with:
           name: BBDown_osx-x64
           path: artifact-osx-x64/BBDown-osx-x64
+          retention-days: 7
+
+      - name: Publish GUI (AOT)
+        run: |
+          dotnet publish BBDown.GUI -r osx-arm64 -c ${{ env.BUILD_CONFIG }} -o artifact-gui-osx-arm64
+          dotnet publish BBDown.GUI -r osx-x64 -c ${{ env.BUILD_CONFIG }} -o artifact-gui-osx-x64
+
+      - name: Package GUI artifacts
+        run: |
+          (cd artifact-gui-osx-arm64 && zip -r ../BBDown.GUI-osx-arm64.zip .)
+          (cd artifact-gui-osx-x64 && zip -r ../BBDown.GUI-osx-x64.zip .)
+
+      - name: Upload GUI artifact (osx-arm64)
+        uses: actions/upload-artifact@v7
+        with:
+          name: BBDown_GUI_osx-arm64
+          path: BBDown.GUI-osx-arm64.zip
+          retention-days: 7
+
+      - name: Upload GUI artifact (osx-x64)
+        uses: actions/upload-artifact@v7
+        with:
+          name: BBDown_GUI_osx-x64
+          path: BBDown.GUI-osx-x64.zip
           retention-days: 7

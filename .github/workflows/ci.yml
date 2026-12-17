@@ -9,9 +9,6 @@ on:
       - "LICENSE"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE.md"
-      - ".github/workflows/gui.yml"
-      - ".github/workflows/gui-macos.yml"
-      - "BBDown.GUI/**"
   pull_request:
     branches: ["main"]
     paths-ignore:
@@ -20,9 +17,6 @@ on:
       - "LICENSE"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE.md"
-      - ".github/workflows/gui.yml"
-      - ".github/workflows/gui-macos.yml"
-      - "BBDown.GUI/**"
   workflow_dispatch:
 
 concurrency:
@@ -58,7 +52,7 @@ jobs:
           cache-dependency-path: "**/Directory.Packages.props"
 
       - name: Run tests with coverage
-        # 显式指定测试项目，排除 BBDown.GUI（WPF 无测试，且 slnx 会一并构建它）
+        # 显式指定测试项目（BBDown.GUI 无测试，且 slnx 会一并构建它）
         # 走 Microsoft Testing Platform：dotnet test 的构建/主机参数（如 --configuration、--verbosity）在 -- 之前，
         # 测试平台参数（--coverage、--report-trx）在 -- 之后
         run: |
@@ -144,7 +138,7 @@ jobs:
     name: Build Windows (${{ matrix.rid }})
     needs: [test, build-webui]
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -201,11 +195,42 @@ jobs:
           path: artifact-win7/BBDown-win7-x64.exe
           retention-days: 7
 
+      - name: Publish GUI (AOT)
+        run: dotnet publish BBDown.GUI -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact-gui
+
+      - name: Package GUI artifact
+        shell: pwsh
+        run: Compress-Archive -Path artifact-gui\* -DestinationPath BBDown.GUI-${{ matrix.rid }}.zip
+
+      - name: Upload GUI artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: BBDown_GUI_${{ matrix.rid }}
+          path: BBDown.GUI-${{ matrix.rid }}.zip
+          retention-days: 7
+
+      - name: Publish GUI (Win7 compatible)
+        if: matrix.buildWin7
+        run: dotnet publish BBDown.GUI -r win-x64 -c ${{ env.BUILD_CONFIG }} -o artifact-gui-win7 -p:Win7Compatitable=true
+
+      - name: Package GUI artifact (Win7 compatible)
+        if: matrix.buildWin7
+        shell: pwsh
+        run: Compress-Archive -Path artifact-gui-win7\* -DestinationPath BBDown.GUI-win7-x64.zip
+
+      - name: Upload GUI artifact (Win7 compatible)
+        if: matrix.buildWin7
+        uses: actions/upload-artifact@v7
+        with:
+          name: BBDown_GUI_win7_x64
+          path: BBDown.GUI-win7-x64.zip
+          retention-days: 7
+
   build-linux:
     name: Build Linux (glibc) (${{ matrix.rid }})
     needs: [test, build-webui]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -258,6 +283,19 @@ jobs:
         with:
           name: BBDown_${{ matrix.rid }}
           path: artifact/BBDown-${{ matrix.rid }}
+          retention-days: 7
+
+      - name: Publish GUI (AOT)
+        run: dotnet publish BBDown.GUI -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact-gui
+
+      - name: Package GUI artifact
+        run: cd artifact-gui && zip -r "../BBDown.GUI-${{ matrix.rid }}.zip" .
+
+      - name: Upload GUI artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: BBDown_GUI_${{ matrix.rid }}
+          path: BBDown.GUI-${{ matrix.rid }}.zip
           retention-days: 7
 
   build-linux-musl:

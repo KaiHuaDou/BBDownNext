@@ -233,7 +233,7 @@ dotnet build BBDown.GUI -c Release
 
 产物在 `BBDown.GUI/bin/Release/net11.0-windows/` 下。
 
-> 图形界面由独立 CI（[gui.yml](https://github.com/KaiHuaDou/BBDownNext/blob/master/.github/workflows/gui.yml) 与 `gui-macos.yml`）在 Windows / macOS / Linux（各 `x64` / `arm64`，Linux 仅 glibc）构建自包含单文件产物并上传，可手动触发追加到最新 Release。Windows `x64` 另有 Win7 兼容包（`Win7Compatitable=true`，YY-Thunks 与 VC-LTL 静态补齐 CRT 依赖）；`win-arm64` 不提供 Win7 兼容版。
+> 图形界面在 [ci.yml](https://github.com/KaiHuaDou/BBDownNext/blob/master/.github/workflows/ci.yml)（Windows / Linux，各 `x64` / `arm64`，Linux 仅 glibc）与 `macos.yml`（macOS）中构建自包含单文件产物并上传，可手动触发追加到最新 Release。Windows `x64` 另有 Win7 兼容包（`Win7Compatitable=true`，YY-Thunks 与 VC-LTL 静态补齐 CRT 依赖）；`win-arm64` 不提供 Win7 兼容版。
 
 ### Web 前端
 

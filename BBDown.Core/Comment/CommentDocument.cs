@@ -8,9 +8,13 @@ namespace BBDown.Core.Comment;
 /// </summary>
 public sealed class CommentDocument
 {
-    /// <summary>评论区类型代码：1 视频稿件 / 12 专栏 / 17 纯文字动态，见 bilibili-API-collect comment 类型表</summary>
+    /// <summary>
+    /// 评论区类型代码：1 视频稿件 / 12 专栏 / 17 纯文字动态
+    /// </summary>
     public int Type { get; set; }
-    /// <summary>评论区对象 id：视频为 avid、专栏为 cvid、图文动态为相簿 id</summary>
+    /// <summary>
+    /// 评论区对象 id：视频为 avid、专栏为 cvid、图文动态为相簿 id
+    /// </summary>
     public string Oid { get; set; } = "";
     /// <summary>
     /// 稿件 BV 号；专栏与图文为空串
@@ -20,9 +24,13 @@ public sealed class CommentDocument
     /// 稿件或专栏标题
     /// </summary>
     public string Title { get; set; } = "";
-    /// <summary>hot 或 time，与 --comment-sort 一致</summary>
+    /// <summary>
+    /// hot 或 time，与 --comment-sort 一致
+    /// </summary>
     public string Sort { get; set; } = "";
-    /// <summary>服务端声称的评论总数（含楼中楼），未取到时为 0</summary>
+    /// <summary>
+    /// 服务端声称的评论总数（含楼中楼），未取到时为 0
+    /// </summary>
     public int AllCount { get; set; }
     /// <summary>
     /// 抓取时间，Unix 秒
@@ -63,7 +71,9 @@ public sealed class CommentItem
     /// 点赞数
     /// </summary>
     public int Like { get; set; }
-    /// <summary>服务端声称的楼中楼总数，可能大于 <see cref="Replies"/> 的实际条数</summary>
+    /// <summary>
+    /// 服务端声称的楼中楼总数，可能大于 <see cref="Replies"/> 的实际条数
+    /// </summary>
     public int ReplyCount { get; set; }
     /// <summary>
     /// 是否被 UP 主点赞
@@ -73,7 +83,9 @@ public sealed class CommentItem
     /// 是否置顶
     /// </summary>
     public bool Top { get; set; }
-    /// <summary>形如「IP 属地：河北」；未登录时服务端不下发，为空串</summary>
+    /// <summary>
+    /// 形如「IP 属地：河北」；未登录时服务端不下发，为空串
+    /// </summary>
     public string Location { get; set; } = "";
     /// <summary>
     /// 正文

@@ -19,7 +19,6 @@
         <File Path=".editorconfig" />
         <File Path=".gitattributes" />
         <File Path=".github/workflows/ci.yml" />
-        <File Path=".github/workflows/gui.yml" />
         <File Path=".github/workflows/release.yml" />
         <File Path=".gitignore" />
         <File Path="Directory.Build.props" />

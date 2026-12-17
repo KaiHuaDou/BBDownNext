@@ -260,7 +260,7 @@ BBDown/
     └── BBDown.Sample/      # 外部后处理协议示例插件与模板（见第 9 节）
 ```
 
-**依赖方向**：`BBDown` → `BBDown.Core`；两个测试项目分别依赖对应实现。Core 不反向依赖入口项目，保证核心逻辑可独立测试。`BBDown.GUI` 只依赖 `BBDown.Core`，不引用 CLI 项目，其测试由独立 CI（`gui.yml`）覆盖构建。`Plugins/BBDown.Sample` 引用 `BBDown.Core`（协议 record 与 `BBDown.Core` 一致），以独立进程被主程序按需调起，不在主构建链路上；其余插件为独立仓库。
+**依赖方向**：`BBDown` → `BBDown.Core`；两个测试项目分别依赖对应实现。Core 不反向依赖入口项目，保证核心逻辑可独立测试。`BBDown.GUI` 只依赖 `BBDown.Core`，不引用 CLI 项目，无测试，由 `ci.yml`（Windows / Linux）与 `macos.yml`（macOS）构建。`Plugins/BBDown.Sample` 引用 `BBDown.Core`（协议 record 与 `BBDown.Core` 一致），以独立进程被主程序按需调起，不在主构建链路上；其余插件为独立仓库。
 
 **入口项目职责**：`BBDown` 主项目只保留命令行解析（`Cli`，子命令装配在 `Cli/SubCommands.cs`）、serve 服务器（`Serve`）与入口编排（`Program`：独立链路早分流、异常→退出码映射）。下载链路全部在 `BBDown.Core`，`Program.RunApp` 经纯字符串探测 `InputResolver.TryDispatch` 识别独立链路类型后统一交 `WorkerDispatcher` 分发（直播 `LiveDownload` / 专栏 `OpusDownload` / 文集与空间集合 `ReadListDownload` 等运行器 / 视频管道 `DownloadPipeline`）。子命名空间之间的引用一律显式 `using`；`Serve` 引用 `Pipeline` 与 `Auth`，**反向不成立**——下载链路只通过根层的 `PipelineSink` 回调回吐进度，不认识 `BBDown.Serve.DownloadTask`（由 `just check-deps` 守护）。
 
@@ -443,7 +443,7 @@ playurl 对部分版权内容下发加密轨道（密文为 CENC cbcs 一类）�
 - `BBDown.Core` 标记 `IsAotCompatible=true`；序列化一律用 `JsonSerializerContext` 源生成器（`CredentialJsonContext` / `DownloadRequestJsonContext` / `PartJsonContext` / `PostProcessJsonContext` / `AppJsonSerializerContext` / `ServeRequestOptionsJsonContext`），禁止运行时反射。
 - 全局 `TreatWarningsAsErrors=true`、`Nullable enable`、`LangVersion latest`、集中式包版本（`Directory.Packages.props`）。
 - 发布 AOT：`dotnet publish -c Release -r <RID> /p:PublishAot=true`。注意 AOT 下 `BBDown.data` 等 JSON 必须走源生成器，否则会被裁剪，反序列化失败。
-- **图形界面发布**（`BBDown.GUI`）：`PublishAot` + `PublishSingleFile`，由独立 CI（`.github/workflows/gui.yml`）在 Windows / macOS / Linux（各 x64 / arm64，Linux 仅 glibc）上发布自包含单文件，并将整个发布目录打包为 zip 上传产物，可手动触发追加到最新 Release；主 CI（`ci.yml`）不构建 GUI。
+- **图形界面发布**（`BBDown.GUI`）：`PublishAot` + `PublishSingleFile`，由 `ci.yml` 在 Windows / Linux（各 x64 / arm64，Linux 仅 glibc）、`macos.yml` 在 macOS 上发布自包含单文件，并将整个发布目录打包为 zip 上传产物，可手动触发追加到最新 Release。
 - **Win7 兼容构建**（CLI，`win-x64`）：`-p:Win7Compatitable=true` 接入 YY-Thunks 与 VC-LTL，产物可在 Windows 7 直接运行（需先装 KB3140245 提供 TLS 1.1/1.2）。
 
 > 调试构建（`dotnet build -c Debug`）不受 AOT 限制，可正常用运行时反射；仅发布 AOT 时需遵守上述约束。
