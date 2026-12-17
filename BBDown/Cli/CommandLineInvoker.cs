@@ -1,7 +1,6 @@
 using System;
 using System.CommandLine;
 using System.CommandLine.Parsing;
-using System.Linq;
 using System.Threading.Tasks;
 
 using BBDown.Core.Download;
@@ -13,10 +12,10 @@ namespace BBDown.Cli;
 
 internal static class CommandLineInvoker
 {
-    public static RootCommand GetRootCommand(Func<DownloadRequest, Task<int>> action)
+    private static RootCommand CreateDownloadCommand( )
     {
         // 注册顺序即 --help 显示顺序，与 CliOptions 定义的分组顺序保持一致
-        var rootCommand = new RootCommand
+        return new RootCommand
         {
             Url,
             // 解析模式
@@ -75,8 +74,16 @@ internal static class CommandLineInvoker
             SaveRecords,
             StopOnError,
             ConfigFile,
+            Utf8Output,
             Debug
         };
+    }
+
+    public static RootCommand GetRootCommand(Func<DownloadRequest, Task<int>> action)
+    {
+        var rootCommand = CreateDownloadCommand( );
+        rootCommand.Subcommands.Add(SubCommands.LoginCommand( ));
+        rootCommand.Subcommands.Add(SubCommands.ServeCommand( ));
 
         rootCommand.SetAction(parseResult =>
         {
@@ -156,7 +163,7 @@ internal static class CommandLineInvoker
     // 判断选项是否由命令行显式给出（而非默认值）：评论 / 弹幕配套选项未给对应内容字符时要警告
     private static bool IsExplicit(ParseResult parseResult, Option option)
     {
-        return parseResult.CommandResult.Children.OfType<OptionResult>( ).Any(o => !o.Implicit && o.Option == option);
+        return parseResult.GetResult(option) is { Implicit: false };
     }
 
     /// <summary>

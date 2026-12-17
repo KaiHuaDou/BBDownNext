@@ -19,6 +19,8 @@ namespace BBDown.Cli;
 /// </summary>
 internal static class SubCommands
 {
+    internal const string ServeName = "serve";
+
     public static Command LoginCommand( )
     {
         var loginTvOption = new Option<bool>("--tv") { Description = "登录 TV 账号（默认登录 WEB 账号）" };
@@ -73,7 +75,7 @@ internal static class SubCommands
 
     public static Command ServeCommand( )
     {
-        var command = new Command("serve", "以服务器模式运行；选项可由 BBDOWN_ 前缀的环境变量提供，命令行优先")
+        var command = new Command(ServeName, "以服务器模式运行；选项可由 BBDOWN_ 前缀的环境变量提供，命令行优先")
         {
             new Option<string>("--listen", "-l")
             {

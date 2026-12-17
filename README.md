@@ -427,6 +427,7 @@ BBDown "live12345" -lq 400                              # 指定直播清晰度
 | `--save-records`       |        | 记录已下载分 P，后续跳过同一分 P                                     |
 | `--stop-on-error`      |        | 分 P 失败即停止，默认继续并在末尾汇总失败项（见 [^stoponerror]）     |
 | `--config`             | `-c`   | 指定配置文件，默认程序目录下的 `BBDown.config`                       |
+| `--utf8-output`        |        | 标准输出或标准错误被重定向时，使用 UTF-8（无 BOM），默认保留原编码   |
 | `--debug`              | `-D`   | 输出调试日志                                                         |
 
 #### 文件名内置变量
