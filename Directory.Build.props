@@ -11,5 +11,7 @@
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <DebugType>portable</DebugType>
+        <!-- .NET 11 的 osx-x64 原生库含未对齐指针，Xcode 16 的 classic 链接器把它当错误 -->
+        <UseLdClassicXCodeLinker Condition="'$(RuntimeIdentifier)' == 'osx-x64'">false</UseLdClassicXCodeLinker>
     </PropertyGroup>
 </Project>

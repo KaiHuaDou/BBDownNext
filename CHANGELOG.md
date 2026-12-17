@@ -100,6 +100,7 @@
 - `.editorconfig` 关闭 CA1308，GUI 移除对应警告抑制
 - GUI 构建并入 CLI 构建任务：Windows / Linux 进 `ci.yml`，macOS 进 `macos.yml`，删除 `gui.yml` 与 `gui-macos.yml`；PR 与推送均触发构建；发版复用产物只取 `ci.yml` 一次运行，macOS 产物取 `macos.yml`，缺失只告警
 - macOS 任务固定 `macos-15`，WebUI 改由 Ubuntu 任务构建并把 dist 交给 macOS；草稿 PR 与仅改动文档、CI 工作流、Docker、示例插件的提交不跑 macOS
+- osx-x64 关闭 Xcode classic 链接器，绕过 .NET 11 原生库未对齐指针在 Xcode 16 下的链接失败
 
 ## [v2.3.2]
 
