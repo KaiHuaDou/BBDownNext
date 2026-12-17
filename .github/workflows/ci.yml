@@ -165,7 +165,7 @@ jobs:
           cache-dependency-path: "**/Directory.Packages.props"
 
       - name: Publish
-        run: dotnet publish BBDown -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact
+        run: dotnet publish BBDown -f net11.0 -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact
 
       - name: Stage artifact
         shell: pwsh
@@ -273,7 +273,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" "$HOME/.apt-cache"
 
       - name: Publish (AOT)
-        run: dotnet publish BBDown -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact
+        run: dotnet publish BBDown -f net11.0 -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact
 
       - name: Stage artifact
         run: mv artifact/BBDown artifact/BBDown-${{ matrix.rid }}
@@ -338,7 +338,7 @@ jobs:
               apk add protobuf grpc-plugins &&
               export PROTOBUF_PROTOC=/usr/bin/protoc &&
               export GRPC_PROTOC_PLUGIN=/usr/bin/grpc_csharp_plugin &&
-              dotnet publish BBDown -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact'
+              dotnet publish BBDown -f net11.0 -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact'
           sudo chown -R "$(id -u):$(id -g)" artifact
           sudo chown -R "$(id -u):$(id -g)" "$HOME/.cache/apk"
 

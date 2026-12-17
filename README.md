@@ -169,7 +169,7 @@ Windows 7 使用 `BBDown-win7-x64` 产物，并先安装 [KB3140245](https://sup
 | `BBDownNext`      | 全局工具 | CLI，安装后命令为 `BBDown`                               |
 | `BBDownNext.Core` | 类库     | 解析、下载、混流、直播录制等核心能力，可嵌入其他 .NET 项目 |
 
-全局工具：
+全局工具（目标框架 `net10.0` 与 `net11.0`）：
 
 ```bash
 dotnet tool install -g BBDownNext
@@ -207,12 +207,12 @@ cd BBDown
 dotnet build -c Release
 ```
 
-产物在各项目的 `bin/Release/net11.0/` 下。
+产物在各项目的 `bin/Release/<TFM>/` 下。
 
 ### AOT 单文件
 
 ```bash
-dotnet publish BBDown -r <RID> -c Release -o <DEST>
+dotnet publish BBDown -f net11.0 -r <RID> -c Release -o <DEST>
 ```
 
 ### Windows 7 兼容

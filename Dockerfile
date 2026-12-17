@@ -21,7 +21,7 @@ COPY --from=webui /src/BBDown.WebUI/dist ./BBDown.WebUI/dist
 RUN apk add --no-cache protobuf grpc-plugins \
     && export PROTOBUF_PROTOC=/usr/bin/protoc \
     && export GRPC_PROTOC_PLUGIN=/usr/bin/grpc_csharp_plugin \
-    && dotnet publish BBDown -r "$RID" -c Release -o /out
+    && dotnet publish BBDown -f net11.0 -r "$RID" -c Release -o /out
 
 # 运行阶段：自带 FFmpeg 用于混流；产物为静态 musl 二进制
 FROM alpine:3.23

@@ -150,8 +150,8 @@ jobs:
 
       - name: Publish (AOT)
         run: |
-          dotnet publish BBDown -r osx-arm64 -c ${{ env.BUILD_CONFIG }} -o artifact-osx-arm64
-          dotnet publish BBDown -r osx-x64 -c ${{ env.BUILD_CONFIG }} -o artifact-osx-x64
+          dotnet publish BBDown -f net11.0 -r osx-arm64 -c ${{ env.BUILD_CONFIG }} -o artifact-osx-arm64
+          dotnet publish BBDown -f net11.0 -r osx-x64 -c ${{ env.BUILD_CONFIG }} -o artifact-osx-x64
 
       - name: Stage artifacts
         run: |
