@@ -8,47 +8,96 @@
 
 ## [v2.3.3]
 
+### 新增
+
+- **内容字符 `D`（全部弹幕）**
+    - `-g D` 按 360 秒一段请求 APP 分段接口 `DmSegMobile` 并合并，四路并发取段
+    - 空白段与越界段跳过，不中断取数；同一分 P 的弹幕数远多于 `-g d`
+    - 两种来源共用 `--danmaku-formats`、文件名模板与失败跳过规则
+    - `d` 与 `D` 同时给出时按 `D` 处理，默认内容集不变
+    - 写出 XML 时替换非法字符，单条含非法字符不中断写出
+    - 命令行帮助、GUI 与 WebUI 内容勾选、文档同步加入 `D`，`--danmaku-formats` 的警告覆盖 `d / D`
+- **NuGet 发布**
+    - 工具包命名为 `BBDownNext`，核心库为 `BBDownNext.Core`，安装后的命令仍为 `BBDown`
+    - 核心库带有 SourceLink 与符号包，公开接口收窄并补齐 XML 文档
+    - 发版经 nuget.org 可信发布推送 nupkg 与 snupkg，不保存长期 API key
+    - CONTRIBUTING 新增「发布」一节
+- **serve 环境变量**
+    - `serve` 的全部选项均可由 `BBDOWN_` 前缀环境变量提供：选项名去掉前导 `--`，连字符换为下划线并转大写
+    - 示例：`BBDOWN_MAX_CONCURRENT` 对应 `--max-concurrent`
+    - 命令行显式给出时优先；环境变量为空或取值非法时使用默认值
+    - `serve` 命令说明同步注明
+- **Docker Compose 部署**
+    - `Dockerfile` 增加 WebUI 构建阶段，镜像内自动编译并嵌入 `BBDown.WebUI`，运行镜像带 FFmpeg
+    - 构建镜像改用 `sdk:11.0-alpine-aot`；容器工作目录 `/downloads`，暴露 23333 端口，入口为 `BBDown serve`
+    - 新增 `docker-compose.yml`：`bbdown` 服务以环境变量传入配置，挂载 `./downloads`，用 `/healthz` 做健康检查，不向宿主机发布端口
+    - `caddy` 与 `nginx` 反向代理经 profile 二选一；caddy 自动申请证书，nginx 配置内嵌、证书放 `./certs`
+    - 需 Docker Compose v2.23.1 及以上
+- **测试补充**
+    - `ContentSelector` / `PagePlan`：`D` 的解析、合并与阶段开关
+    - `DanmakuFetcher` / `DanmakuUtil`：分段数、空白段判定、条目换算与 XML 写出
+    - `HTTPUtil` / `GrpcUtil` / `BiliHeaders`：gRPC 请求头、trailer 优先的状态读取与帧校验
+    - `DanmakuFormatInfo`：格式名忽略大小写
+    - 示例插件协议测试改用 `SampleJsonContext` 并校验序列化字段名
+
 ### 修复
 
 - **纯附属产物与播放地址解耦**
-    - `-g d` / `-g c` / `-g s` / `-g o` 只请求各自的接口；取不到播放地址（大会员、付费、区域限制等）时仍写出产物，分 P 记为成功
-    - `-g C` / `-g m` 单独使用时只给出不生效警告，不解析播放地址，也不留下临时封面
+    - `-g d` / `-g D` / `-g c` / `-g s` / `-g o` 只请求各自接口
+    - 取不到播放地址（大会员、付费、区域限制等）时仍写出产物，分 P 记为成功
+    - `-g C` / `-g m` 单独使用时只警告，不解析播放地址，不留下临时封面
 
 ### 变更
 
 - **GUI**
-    - 主题换为 Avalonia 12.2 的 Fluent2；优先级选择器改用 FlexPanel 排布；Windows 下启用 DWM 独立翻转降低呈现延迟
-- **内容字符 `D`（全部弹幕）**
-    - `-g D` 按 360 秒一段请求播放器分段接口再合并，同一分 P 的弹幕数远多于 `-g d`；`d` 与 `D` 同时给出时按 `D` 处理
-    - 两种来源共用 `--danmaku-formats`、文件名模板与失败跳过规则
+    - 主题换为 Avalonia 12.2 的 Fluent2，依赖与裁剪根改为 `Avalonia.Themes.Fluent2`
+    - 优先级选择器改用 `FlexPanel` 排布
+    - Windows 下启用 DWM 独立翻转降低呈现延迟
 - **分 P 阶段按依赖划分**
-    - 新增 `PagePlan` 推导各阶段开关，DASH / FLV 拆出准备与下载两段，弹幕与独立封面统一由 `PageAssets.WriteAsync` 写出
+    - 新增 `PagePlan` 推导阶段开关，DASH / FLV 拆出准备与下载两段
+    - 弹幕与独立封面由 `PageAssets.WriteAsync` 统一写出，删除 `TrackSelection` 与三个内容集判定
+    - 纯附属产物任务跳过播放地址解析、轨道表打印与 `--interactive-quality` 交互
     - FLV 源纯附属产物的文件名中清晰度相关变量为空，与 DASH 一致
-    - 纯附属产物任务跳过轨道表打印与 `--interactive-quality` 交互
-    - 充电试看视频的纯附属产物任务取消输出「当前仅输出信息/封面/弹幕，不受影响」；`--info-only` 的提示改为「当前仅输出信息，不受影响」
-
-- **NuGet 发布**
-    - 工具包命名为 `BBDownNext`，核心库为 `BBDownNext.Core`；安装后的命令仍是 `BBDown`
-    - 核心库附 SourceLink，符号包的异常栈可定位到对应提交的源码；公开面收窄到库 API、宿主接入与领域模型，其余实现类型改为内部，公开成员补齐 XML 文档
-    - 每次发版经 nuget.org 可信发布推送 nupkg 与 snupkg，不再保存长期 API key
-- **CI 与发版**
-    - macOS 测试与构建拆为独立工作流 `macos.yml` / `gui-macos.yml`，失败不影响其他平台；每个工作流用一台 macOS 运行器顺序构建 x64 与 arm64
-    - `release.yml` 缺 macOS 成功运行时跳过对应附件，其余平台照常发布
-
+    - 纯附属产物任务不输出充电试看提示
+    - `--info-only` 的提示改为「当前仅输出信息，不受影响」
 - **核心库 `net10.0` 目标**
-    - `BBDownNext.Core` 同时提供 `net10.0` 与 `net11.0` 资产，net10 宿主可直接引用；`ResourceId` 的 `closed` 约束在 net10 下由编译期注入的特性保持
+    - `BBDownNext.Core` 同时提供 `net10.0` 与 `net11.0` 目标，net10 宿主可直接引用
+    - `ResourceId` 的 `closed` 约束在 net10 下照常生效
 - **格式名忽略大小写**
-    - `--danmaku-formats` / `--comments-formats` 与 serve 请求的同名字段接受任意大小写，未知值按默认格式
+    - `--danmaku-formats` / `--comments-formats` 与 serve 请求字段接受任意大小写，未知值按默认格式
+    - 格式名集合改为大小写不敏感，删除公开的 `DefaultFormatsNames`
+- **APP gRPC 调用**
+    - 未带自定义请求头时补齐 `te` 与 `grpc-accept-encoding`
+    - `grpc-status` 与 `grpc-message` 优先取 trailer，缺失时再取响应头
+    - 请求头构造并入 `BiliHeaders.GetGrpcHeaders`，播放信息、弹幕清单与分段弹幕共用
+    - `GrpcReply` 移到 `GrpcUtil`，PlayView 的请求体构造与发送并为单一路径
 - **示例插件 `Plugins/BBDown.Sample`**
-    - 升级到 .NET 11，独立构建配置与测试包版本随主仓库更新
-    - 插件内定义源生成上下文解析请求 JSON，把轨道复制到 `DestPath` 以 0 退出并补齐退出码约定，演示成功产物路径
-- **serve 环境变量**
-    - 全部选项可由 `BBDOWN_` 前缀环境变量提供，命令行显式给出时优先
-- **Docker 部署**
-    - 镜像多阶段构建并自动嵌入 WebUI，容器以 `serve` 模式常驻
-    - 新增 `docker-compose.yml`，caddy 自动证书与 nginx 内嵌配置两种反代二选一
-- **README**
-    - 安装章节增加 NuGet 工具包与核心库说明，Docker 一节改为 Compose 部署
+    - 升级到 .NET 11，`global.json` 锁定 `11.0.101`，构建配置与测试包随主仓库更新
+    - 新增源生成上下文 `SampleJsonContext` 解析请求 JSON
+    - 改为把 `TrackPath` 复制到 `DestPath` 后以 0 退出，写出前清理同名旧产物
+    - 退出码：参数数量不对或请求 JSON 无法解析返回 2；轨道缺失或写出失败返回 1
+    - README 与 `PROTOCOL.md` 同步行为与退出码
+- **CI 与发版**
+    - macOS 测试与 CLI/GUI 构建拆为独立工作流 `macos.yml` / `gui-macos.yml`
+    - 每个 macOS 工作流用一台运行器顺序构建 x64 与 arm64
+    - `ci.yml` 的测试与 CLI 构建矩阵只留 Ubuntu 与 Windows
+    - `release.yml` 缺少成功的 macOS 运行时告警并跳过 macOS 附件，其余平台照常发布
+    - 打包任务只做打包与上传，移除包内容与消费方示例校验
+    - 测试阶段增加示例插件协议测试
+- **文档**
+    - 重写 `README.md`、`docs/API.md`、`docs/PROTOCOL.md`、`docs/compared-to-upstream.md`、`SECURITY.md`、`CONTRIBUTING.md` 与 `TODO.md` 的段落结构，改为小节与表格
+    - 删去评价性措辞、旧选项对照表、目录枚举与易漂移数字，文档间相对路径按所在目录书写
+    - 订正运行时版本、测试框架版本、文件名模板参数、分 P 关键字与后处理超时等与代码不符的描述
+    - README 新增「质量与维护」一节，安装章节增加 NuGet 说明，Docker 一节改为 Compose 部署
+    - 新增 `BBDown.Core/README.md`
+    - `docs/ARCHITECTURE.md` 同步分 P 阶段、弹幕来源与 gRPC 请求头，`docs/HACKS.md` 同步分 P 特判条目
+
+### 构建
+
+- 程序集版本升至 `2.3.3`，`global.json` 锁定 SDK `11.0.101`
+- 构建期新增 `Microsoft.SourceLink.GitHub` `11.0.101`
+- WebUI 的 Vite 升至 `8.4.4`，`vue-tsc` 升至 `3.4.2`，锁文件更新
+- `.editorconfig` 关闭 CA1308，GUI 移除对应警告抑制
 
 ## [v2.3.2]
 
