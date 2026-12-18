@@ -1,10 +1,45 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 
 namespace BBDown.Tests;
 
+// 测试会临时修改进程环境变量 BBDOWN_UTF8_OUTPUT 和 PATH
+[CollectionDefinition(DisableParallelization = true)]
+public sealed class ProgramEnvironmentCollectionDefinition;
+
+[Collection<ProgramEnvironmentCollectionDefinition>]
 public class ProgramTests
 {
+    [Theory]
+    [InlineData("serve", "true", true)]
+    [InlineData("serve --help", "TRUE", true)]
+    [InlineData("serve", "invalid", false)]
+    [InlineData("serve --utf8-output", "false", true)]
+    [InlineData("serve --utf8-output false", "true", false)]
+    [InlineData("--utf8-output false serve", "true", false)]
+    [InlineData("--utf8-output serve", "false", true)]
+    [InlineData("serve --utf8-output true --utf8-output false --help", "true", false)]
+    [InlineData("--help", "true", false)]
+    [InlineData("login status", "true", false)]
+    public void ResolveUtf8Output_ServeEnvironment_RespectsCommandAndExplicitOptions(string commandLine, string value, bool expected)
+    {
+        const string EnvName = "BBDOWN_UTF8_OUTPUT";
+        var original = Environment.GetEnvironmentVariable(EnvName);
+        try
+        {
+            Environment.SetEnvironmentVariable(EnvName, value);
+            var root = CommandLineInvoker.GetRootCommand(_ => Task.FromResult(0));
+            var result = root.Parse(commandLine);
+            Assert.Empty(result.Errors);
+            Assert.Equal(expected, Program.ResolveUtf8Output(new ConfigMerge(result)));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(EnvName, original);
+        }
+    }
+
     // BOM（\uFEFF）与零宽空格（\u200B）不属于 char.IsWhiteSpace，按「只清理空白与换行」的约定原样保留
     [Theory]
     [InlineData("\r\n\thttps://www.bilibili.com/video/BV1xx", "https://www.bilibili.com/video/BV1xx")]

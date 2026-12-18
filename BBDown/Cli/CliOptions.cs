@@ -288,5 +288,10 @@ internal static class CliOptions
         // 设了默认值会让该回退成为死分支，实际按进程 cwd 查找
         Description = "读取指定的 BBDown 本地配置文件"
     };
+    internal static readonly Option<bool> Utf8Output = new("--utf8-output")
+    {
+        Recursive = true,
+        Description = "标准输出或标准错误被重定向时，使用 UTF-8（无 BOM），默认保留原编码"
+    };
     internal static readonly Option<bool> Debug = new("--debug", ["-D"]) { Description = "输出调试日志" };
 }

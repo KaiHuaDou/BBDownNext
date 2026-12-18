@@ -1,6 +1,5 @@
 using System;
 using System.CommandLine;
-using System.CommandLine.Parsing;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -67,18 +66,11 @@ internal sealed class Program
     public static async Task<int> Main(string[] args)
     {
         args = NormalizeArguments(args);
-        Console.CancelKeyPress += OnCancelKeyPress;
-        // 业务消息渲染（CLI 展示）：Core 只产生消息，本渲染器决定控制台如何展示
-        using var messageRenderer = new ConsoleMessageRenderer( );
-
         var rootCommand = CommandLineInvoker.GetRootCommand(RunApp);
         rootCommand.Description = "BBDown 是一个哔哩哔哩视频下载 / 解析命令行工具。";
         // 关闭未匹配 token 报错：配置文件补齐依赖重新解析整段参数表，且 url 位置参数
         // 的宽容匹配（任意串）由根命令声明；强校验交给 TryReportParseErrors 的显式错误路径
         rootCommand.TreatUnmatchedTokensAsErrors = false;
-
-        rootCommand.Subcommands.Add(SubCommands.LoginCommand( ));
-        rootCommand.Subcommands.Add(SubCommands.ServeCommand( ));
 
         var parserConfiguration = new ParserConfiguration( )
         {
@@ -86,7 +78,16 @@ internal sealed class Program
             EnablePosixBundling = false,
         };
 
-        var rootResult = rootCommand.Parse(args, parserConfiguration);
+        var cliResult = rootCommand.Parse(args, parserConfiguration);
+        var isRoot = cliResult.CommandResult.Command == rootCommand;
+        var config = isRoot
+            ? ConfigParser.MergeWithConfig(args, cliResult)
+            : new ConfigMerge(cliResult);
+        var rootResult = config.Result;
+
+        ConsoleOutput.Configure(ResolveUtf8Output(config));
+        Console.CancelKeyPress += OnCancelKeyPress;
+        using var messageRenderer = new ConsoleMessageRenderer( );
 
         Console.BackgroundColor = ConsoleColor.DarkBlue;
         Console.ForegroundColor = ConsoleColor.White;
@@ -96,21 +97,19 @@ internal sealed class Program
         Console.WriteLine( );
         Console.WriteLine( );
 
-        // 配置文件只补齐命令行未显式指定的选项，补齐后需重新解析一次
-        // 首次解析只为读出 --config 与显式选项集合，合并结果必须整体重解析才能生效
-        if (rootResult.CommandResult.Command == rootCommand)
+        if (config.Path is not null)
         {
-            var mergedArgs = ConfigParser.MergeWithConfig(args, rootResult, rootCommand);
-            if (!ReferenceEquals(mergedArgs, args))
-            {
-                rootResult = rootCommand.Parse(mergedArgs, parserConfiguration);
-            }
+            Log($"加载配置文件：{config.Path}");
+        }
 
-            // 解析报错且无 URL 参数时先给出用法示例，降低排错成本（--help / --version 不产生错误，仍走原流程）
-            if (!HasUrlArgument(rootResult) && rootResult.Errors.Count > 0)
-            {
-                PrintUsageExample( );
-            }
+        if (config.ReadFailed)
+        {
+            LogError("配置文件读取异常，忽略");
+        }
+
+        if (isRoot && rootResult.Errors.Count > 0 && rootResult.GetResult(CliOptions.Url) is not { Tokens.Count: > 0 })
+        {
+            PrintUsageExample( );
         }
 
         if (!TryReportParseErrors(rootResult))
@@ -138,16 +137,22 @@ internal sealed class Program
         return await rootResult.InvokeAsync(new InvocationConfiguration( ) { EnableDefaultExceptionHandler = true });
     }
 
+    internal static bool ResolveUtf8Output(ConfigMerge config)
+    {
+        var option = config.GetOption(CliOptions.Utf8Output);
+        return option switch
+        {
+            // --help 跳过参数校验，但重复赋值仍会使取值抛出异常
+            { Tokens.Count: > 1 } => false,
+            { Implicit: false } => option.GetValueOrDefault<bool>( ),
+            _ => config.Result.CommandResult.Command.Name == SubCommands.ServeName
+                && ServeEnvironment.ReadBool(CliOptions.Utf8Output.Name) is true
+        };
+    }
+
     internal static string[] NormalizeArguments(string[] args)
     {
         return [.. args.Select(value => value.Trim('\r', '\n', '\t').Trim( ))];
-    }
-
-    private static bool HasUrlArgument(ParseResult parseResult)
-    {
-        return parseResult.CommandResult.Children
-            .OfType<ArgumentResult>( )
-            .Any(a => a.Argument.Name == "url" && a.Tokens.Count > 0);
     }
 
     private static bool TryReportParseErrors(ParseResult parseResult)

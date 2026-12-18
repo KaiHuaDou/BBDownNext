@@ -21,6 +21,20 @@ public class CommandLineInvokerTests
         return captured!;
     }
 
+    [Theory]
+    [InlineData(SampleUrl, false)]
+    [InlineData($"--utf8-output {SampleUrl}", true)]
+    [InlineData("login status --utf8-output", true)]
+    [InlineData("serve --utf8-output", true)]
+    [InlineData("serve --utf8-output false", false)]
+    public void Utf8Output_RootAndSubcommands_RequiresOptIn(string commandLine, bool expected)
+    {
+        var root = CommandLineInvoker.GetRootCommand(_ => Task.FromResult(0));
+        var result = root.Parse(commandLine);
+        Assert.Empty(result.Errors);
+        Assert.Equal(expected, result.GetValue(CliOptions.Utf8Output));
+    }
+
     // ---- 内容集（--get / --with / --without）----
 
     [Fact]
@@ -184,10 +198,7 @@ public class CommandLineInvokerTests
         Assert.Equal("api.bilibili.com", opt.Host);
     }
 
-    // ConfigParser.MergeWithConfig 把配置文件的选项拼在命令行之后（extraArguments + cliArgs + extraOptions），
-    // 若解析器按「后者胜出」取值，配置文件会反过来盖掉命令行；
-    // System.CommandLine 2.0.10 对重复出现的单值选项改为取值时抛异常，配置文件因此只能补齐、不能覆盖
-    // 本测试锁定该行为，防止有人改成「后者胜出」后配置静默压过命令行
+    // System.CommandLine 不支持用重复的单值选项覆盖前值，配置文件只能补齐缺项
     [Fact]
     public void DuplicatedOption_ThrowsOnGetValue( )
     {

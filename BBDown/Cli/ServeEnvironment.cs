@@ -2,7 +2,6 @@ using System;
 using System.CommandLine;
 using System.CommandLine.Parsing;
 using System.Globalization;
-using System.Linq;
 
 namespace BBDown.Cli;
 
@@ -48,20 +47,26 @@ internal static class ServeEnvironment
     /// </summary>
     public static bool Bool(ParseResult result, string optionName)
     {
-        if (IsExplicit(result, optionName))
+        if (!IsExplicit(result, optionName) && ReadBool(optionName) is { } value)
         {
-            return result.GetValue<bool>(optionName);
+            return value;
         }
 
+        return result.GetValue<bool>(optionName);
+    }
+
+    /// <summary>
+    /// 读取选项对应的布尔环境变量，未设置或非 true / false 时为 null
+    /// </summary>
+    public static bool? ReadBool(string optionName)
+    {
         var envValue = Environment.GetEnvironmentVariable(EnvName(optionName));
-        return bool.TryParse(envValue, out var value) ? value : result.GetValue<bool>(optionName);
+        return bool.TryParse(envValue, out var value) ? value : null;
     }
 
     private static bool IsExplicit(ParseResult result, string optionName)
     {
-        return result.CommandResult.Children
-            .OfType<OptionResult>( )
-            .Any(o => !o.Implicit && string.Equals(o.Option.Name, optionName, StringComparison.Ordinal));
+        return result.GetResult(optionName) is OptionResult { Implicit: false };
     }
 
     private static string EnvName(string optionName)
