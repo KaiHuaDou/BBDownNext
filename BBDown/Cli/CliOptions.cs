@@ -195,6 +195,7 @@ internal static class CliOptions
     };
     internal static readonly Option<bool> AllowPreview = new("--allow-preview", ["-P"]) { Description = "允许下载充电专属视频的试看片段，输出文件名带 [试看] 前缀" };
     internal static readonly Option<string> Lang = new("--lang", ["-L"]) { Description = "设置混流的音频语言（代码），如 chi, jpn 等" };
+    internal static readonly Option<bool> Mtime = new("--mtime", []) { Description = "将混流产物的修改时间设为视频发布时间；无发布时间或未指定时保留写入时间" };
 
     // 直播录制
     internal static readonly Option<int> LiveQualityOption = new("--live-quality", ["-lq"])

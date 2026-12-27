@@ -272,8 +272,33 @@ jobs:
           sudo apt-get install -y -o Dir::Cache::archives="$HOME/.apt-cache/archives" clang binutils-aarch64-linux-gnu zlib1g-dev
           sudo chown -R "$(id -u):$(id -g)" "$HOME/.apt-cache"
 
+      # 链接使用 Ubuntu 20.04 LTS 的 glibc 2.31，避免产物跟随构建机的 GLIBC 版本需求
+      - name: Prepare Ubuntu 20.04 sysroot
+        run: |
+          set -euo pipefail
+          case "$(dpkg --print-architecture)" in
+            amd64) mirror=http://archive.ubuntu.com/ubuntu ;;
+            arm64) mirror=http://ports.ubuntu.com/ubuntu-ports ;;
+            *) echo "::error::不支持的架构 $(dpkg --print-architecture)"; exit 1 ;;
+          esac
+          apt_dir="$RUNNER_TEMP/ubuntu2004-apt"
+          sysroot="$RUNNER_TEMP/ubuntu2004-sysroot"
+          mkdir -p "$apt_dir/lists/partial" "$apt_dir/sources.list.d" "$apt_dir/cache/archives/partial" "$sysroot"
+          echo "deb $mirror focal main" > "$apt_dir/sources.list"
+          apt_opts=(-o "Dir::Etc::sourcelist=$apt_dir/sources.list" -o "Dir::Etc::sourceparts=$apt_dir/sources.list.d" -o "Dir::State::lists=$apt_dir/lists" -o "Dir::Cache=$apt_dir/cache")
+          apt-get "${apt_opts[@]}" update
+          (cd "$apt_dir" && apt-get "${apt_opts[@]}" download libc6 libc6-dev libgcc-s1 libgcc-9-dev)
+          for deb in "$apt_dir"/*.deb; do
+            dpkg-deb -x "$deb" "$sysroot"
+          done
+          # 包内指向 /lib 的绝对符号链接会落到构建机，改为 sysroot 内的相对链接
+          while IFS= read -r -d '' link; do
+            ln -sfn "$(realpath -m --relative-to="$(dirname "$link")" "$sysroot$(readlink "$link")")" "$link"
+          done < <(find "$sysroot" -type l -lname '/*' -print0)
+          echo "LINUX_GLIBC_SYSROOT=$sysroot" >> "$GITHUB_ENV"
+
       - name: Publish (AOT)
-        run: dotnet publish BBDown -f net11.0 -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact
+        run: dotnet publish BBDown -f net11.0 -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact -p:SysRoot="$LINUX_GLIBC_SYSROOT"
 
       - name: Stage artifact
         run: mv artifact/BBDown artifact/BBDown-${{ matrix.rid }}
@@ -286,7 +311,7 @@ jobs:
           retention-days: 7
 
       - name: Publish GUI (AOT)
-        run: dotnet publish BBDown.GUI -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact-gui
+        run: dotnet publish BBDown.GUI -r ${{ matrix.rid }} -c ${{ env.BUILD_CONFIG }} -o artifact-gui -p:SysRoot="$LINUX_GLIBC_SYSROOT"
 
       - name: Package GUI artifact
         run: cd artifact-gui && zip -r "../BBDown.GUI-${{ matrix.rid }}.zip" .

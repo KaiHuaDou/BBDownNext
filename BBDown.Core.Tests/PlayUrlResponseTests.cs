@@ -31,6 +31,20 @@ public class PlayUrlResponseTests
         Assert.False(PlayUrlResponse.IsPreview(doc.RootElement));
     }
 
+    // TV UGC 响应为竖屏且全部视频轨不超过 480P 时才带 is_proj=1 重取
+    [Theory]
+    [InlineData("""{"data":{"dash":{"video":[{"id":32,"width":480,"height":852}]}}}""", true)]
+    [InlineData("""{"data":{"dash":{"video":[{"id":32,"width":480,"height":852},{"id":64,"width":720,"height":1280}]}}}""", false)]
+    [InlineData("""{"data":{"dash":{"video":[{"id":64,"width":1272,"height":720}]}}}""", false)]
+    [InlineData("""{"data":{"dash":{"video":[{"id":32,"width":848,"height":480}]}}}""", false)]
+    [InlineData("""{"data":{"durl":[]}}""", false)]
+    [InlineData("""{"data":{"dash":{"video":[]}}}""", false)]
+    [InlineData("not json", false)]
+    public void NeedsTvProjection_MatchesPortraitCapped480PResponse(string json, bool expected)
+    {
+        Assert.Equal(expected, PlayUrlResponse.NeedsTvProjection(json));
+    }
+
     // 整片可播或范围取值未知都不拦：正常响应不能因字段演进被判成受限
     [Theory]
     [InlineData("""{"result":{"play_check":{"play_detail":"PLAY_WHOLE"}}}""")]

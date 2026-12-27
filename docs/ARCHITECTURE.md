@@ -128,7 +128,7 @@ BBDown/
 │   │   └── TrackSelect.cs          # 轨道排序、信息打印、交互选轨
 │   │
 │   ├── Mux/                # 命名空间 BBDown.Core.Mux — 混流与收尾
-│   │   ├── MuxFinish.cs            # 混流收尾、跳过已存在、清理临时文件 (DASH/FLV 共用)
+│   │   ├── MuxFinish.cs            # 混流收尾、跳过已存在、按 --mtime 设置产物修改时间与清理临时文件 (DASH/FLV 共用)
 │   │   ├── Muxer.cs                # FFmpeg/MP4Box 混流、FLV 合并（混流入参统一为不可变 `MuxRequest` record）
 │   │   └── ChapterMeta.cs          # 章节 metadata 文本（FFMETADATA / MP4BOX）与杜比视界支持探测
 │   │
@@ -356,7 +356,7 @@ API 通道由 `--api web|tv|app|intl` **单选**（默认 `web`，忽略大小�
 - **APP 端 gRPC**：非 `Grpc.Net` 客户端，而是手写 HTTP POST + gzip 帧（`GrpcUtil.PackMessage` / `ReadMessage`），鉴权靠 `identify_v1` 令牌头。请求头统一由 `BiliHeaders.GetGrpcHeaders` 构造；业务状态由 `GrpcReply` 交调用方判断（分段弹幕以 `-304` 表示该段无内容）。
 - **playurl 请求次数**：DASH 会先按用户 `-q` 请求一次，再额外以最高清晰度（`qn=127`）请求一次以取得「免二压 / 原始画质」视频轨（两次取并集）；**FLV 始终以 `qn=127` 请求，忽略 `-q`**。
 - **v1 回退与试看判定**：WEB 番剧 / 课程 v2 接口未下发任何轨道时，回退 v1 接口（`pgc/player/web/playurl`，课程 `/pugv/` 段替换）再解析一次；payload 明示 `is_preview=1`（仅试看片段）时明确报错中止。`play_check` 存在时按范围与原因分流：`PLAY_PREVIEW` 抛 `PreviewOnlyException`、`PLAY_NONE` 与明确原因抛 `PlayRestrictedException`，两者都不重试；范围取值未知时放行。不解读其它播放端拒绝原因（DRM 等，见「加密轨道」一节）。
-- **TV 通道与竖屏**：UGC 请求固定带 `is_proj=1`，竖屏稿件不带该参数时接口只下发 480P（实测 1080×1920 与 2160×3840）；番剧请求不带。
+- **TV 通道与竖屏**：UGC 请求默认不带 `is_proj=1`，普通横屏稿件取无水印的 720P 源；响应为竖屏且最高只有 480P 时带 `is_proj=1` 重取；番剧请求不带。
 
 ---
 

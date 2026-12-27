@@ -90,13 +90,15 @@ public class BBDownApiServerTests
             Url = "https://www.bilibili.com/video/BV1xx411c7XD",
             Api = ApiType.Tv,
             Pages = "1-3",
-            AllowPreview = true
+            AllowPreview = true,
+            Mtime = true
         };
         var opts = req.ToDownloadRequest( );
 
         Assert.Equal(ApiType.Tv, opts.Api);
         Assert.Equal("1-3", opts.Pages);
         Assert.True(opts.AllowPreview);
+        Assert.True(opts.Mtime);
     }
 
     [Fact]

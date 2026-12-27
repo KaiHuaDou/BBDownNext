@@ -45,8 +45,15 @@ public static class Parser
         var effectiveQn = req.Api == ApiType.Intl ? qn : Config.MaxQn;
         ParsedResult result = new( )
         {
-            RawResponse = await PlayUrlClient.FetchAsync(req, effectiveQn, ct)
+            RawResponse = await PlayUrlClient.FetchAsync(req, effectiveQn, ct: ct)
         };
+
+        // TV UGC 不带 is_proj 才返回无水印源；响应为竖屏且最高只有 480P 时带 is_proj=1 重取
+        if (req.Api == ApiType.Tv && !req.IsBangumi && PlayUrlResponse.NeedsTvProjection(result.RawResponse))
+        {
+            LogDebug("TV 竖屏稿件不带 is_proj 只下发 480P，带 is_proj=1 重取");
+            result.RawResponse = await PlayUrlClient.FetchAsync(req, effectiveQn, projection: true, ct: ct);
+        }
 
         // playurl 响应可达数百 KB 且 INTL 通道的请求 query 携带凭据：只打头部并经脱敏
         // 全量数据由 --debug 的 debug_*.json 写盘（与 HTTPUtil.TruncateForLog 同一约定）

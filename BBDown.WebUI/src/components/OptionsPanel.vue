@@ -201,6 +201,12 @@ const toggleFmt = (formats: string, value: string, on: boolean): string => {
               type="checkbox"
               :disabled="!availability.downloadChecks" />失败即停止</label
           >
+          <label class="check" :class="{ 'pointer-events-none': !availability.mtime }">
+            <input
+              v-model="options.mtime"
+              type="checkbox"
+              :disabled="!availability.mtime" />修改时间为发布时间</label
+          >
           <label class="check" :class="{ 'pointer-events-none': !availability.downloadChecks }">
             <input
               v-model="options.hideStreams"

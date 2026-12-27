@@ -8,13 +8,22 @@ namespace BBDown.Core.Tests;
 /// </summary>
 public class PlayUrlClientTests
 {
-    // 竖屏稿件在 TV 通道不带 is_proj 时接口只发 480P，UGC 请求必须带上
+    // UGC 默认不带 is_proj：横屏稿件带该参数会取到带平台水印的 tvproj 流
     [Fact]
-    public void BuildTvQuery_UgcCarriesProjectionFlag( )
+    public void BuildTvQuery_UgcOmitsProjectionByDefault( )
     {
         var req = new PlayUrlRequest(new ResourceId.Av(1), "1", "2", "", ApiType.Tv, "", AppConfig.Empty);
 
-        Assert.Contains("&is_proj=1&", PlayUrlClient.BuildTvQuery(req, "0"));
+        Assert.DoesNotContain("is_proj", PlayUrlClient.BuildTvQuery(req, "0"));
+    }
+
+    // 竖屏稿件不带 is_proj 只下发 480P，重取时显式带上
+    [Fact]
+    public void BuildTvQuery_UgcWithProjectionAddsFlag( )
+    {
+        var req = new PlayUrlRequest(new ResourceId.Av(1), "1", "2", "", ApiType.Tv, "", AppConfig.Empty);
+
+        Assert.Contains("&is_proj=1&", PlayUrlClient.BuildTvQuery(req, "0", true));
     }
 
     // 番剧无该参数的收益，保持请求不变
@@ -23,7 +32,7 @@ public class PlayUrlClientTests
     {
         var req = new PlayUrlRequest(new ResourceId.Ep(123), "1", "2", "123", ApiType.Tv, "", AppConfig.Empty);
 
-        Assert.DoesNotContain("is_proj", PlayUrlClient.BuildTvQuery(req, "0"));
+        Assert.DoesNotContain("is_proj", PlayUrlClient.BuildTvQuery(req, "0", true));
     }
 
     [Fact]

@@ -63,6 +63,7 @@ internal sealed class ServeRequestOptions
     public int LiveQuality { get; set; } = BBDown.Core.Download.LiveQuality.Original;
     public string Pages { get; set; } = "";
     public string Lang { get; set; } = "";
+    public bool Mtime { get; set; }
     public string UposHost { get; set; } = "";
     public int DelayPerPage { get; set; }
     /// <summary>每个下载项的额外重试次数，未指定时为 3。</summary>

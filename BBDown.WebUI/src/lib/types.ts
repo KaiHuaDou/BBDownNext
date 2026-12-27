@@ -74,6 +74,7 @@ export interface ServeRequestOptions {
   noForceHost: boolean
   saveArchivesToFile: boolean
   stopOnError: boolean
+  mtime: boolean
   interactivePages: boolean
   interactiveQuality: boolean
   liveQuality: number

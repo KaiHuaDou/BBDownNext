@@ -95,7 +95,7 @@ curl -X POST -H 'Content-Type: application/json' \
 | `allowPreview`     | 保留充电专属稿件的试看片段                                     |
 | `callBackWebHook`  | 任务完成后以 POST 向该地址回传 `DownloadTask` JSON；留空不回调 |
 
-其余布尔字段与命令行同名选项对应：`singleThread`、`noForceHttp`、`noForceHost`、`allowPcdn`、`hideStreams`、`showAll`、`onlyShowInfo`、`videoAscending`、`audioAscending`、`encodingFirst`、`stopOnError`、`saveArchivesToFile`、`interactivePages`、`interactiveQuality`。
+其余布尔字段与命令行同名选项对应：`singleThread`、`noForceHttp`、`noForceHost`、`allowPcdn`、`hideStreams`、`showAll`、`onlyShowInfo`、`videoAscending`、`audioAscending`、`encodingFirst`、`stopOnError`、`saveArchivesToFile`、`mtime`、`interactivePages`、`interactiveQuality`。
 
 > 工具路径、`workDir`、`filePattern`、`multiFilePattern`、`useAria2c`、`userAgent`、`configFile`、`debug`、host 三项与凭据字段不在请求约定内，传入会被忽略，一律以启动参数为准。
 

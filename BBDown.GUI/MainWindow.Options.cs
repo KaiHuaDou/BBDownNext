@@ -44,6 +44,7 @@ public partial class MainWindow
             AllowPreview = AllowPreviewCheckBox.IsChecked == true,
             SaveRecords = SaveRecordsCheckBox.IsChecked == true,
             StopOnError = StopOnErrorCheckBox.IsChecked == true,
+            Mtime = MtimeCheckBox.IsChecked == true,
             Debug = DebugCheckBox.IsChecked == true,
             VideoAscending = VideoAscendingCheckBox.IsChecked == true,
             AudioAscending = AudioAscendingCheckBox.IsChecked == true,
@@ -210,6 +211,7 @@ public partial class MainWindow
         AllowPreviewCheckBox.IsChecked = options.AllowPreview;
         SaveRecordsCheckBox.IsChecked = options.SaveRecords;
         StopOnErrorCheckBox.IsChecked = options.StopOnError;
+        MtimeCheckBox.IsChecked = options.Mtime;
         DebugCheckBox.IsChecked = options.Debug;
         VideoAscendingCheckBox.IsChecked = options.VideoAscending;
         AudioAscendingCheckBox.IsChecked = options.AudioAscending;

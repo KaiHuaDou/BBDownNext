@@ -46,6 +46,7 @@ internal static class CommandLineInvoker
             PostProcess,
             AllowPreview,
             Lang,
+            Mtime,
             // 直播录制
             LiveQualityOption,
             // 下载方式与性能
@@ -134,6 +135,7 @@ internal static class CommandLineInvoker
                 Pages = parseResult.GetValue(Pages) ?? "",
                 InteractivePages = parseResult.GetValue(InteractivePages)!,
                 Lang = parseResult.GetValue(Lang) ?? "",
+                Mtime = parseResult.GetValue(Mtime)!,
                 UserAgent = parseResult.GetValue(UserAgent) ?? "",
                 Cookie = parseResult.GetValue(Cookie) ?? "",
                 AccessToken = parseResult.GetValue(AccessToken) ?? "",

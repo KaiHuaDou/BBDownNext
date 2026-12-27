@@ -18,6 +18,7 @@ describe('toServeRequest', () => {
     expect(request.content).toBe('avmsSCiAM')
     expect(request.commentCount).toBe(0)
     expect(request.onlyShowInfo).toBe(false)
+    expect(request.mtime).toBe(false)
   })
 
   // 凭据由 serve 启动参数或本机 BBDown.data 提供，请求体不含凭据字段
@@ -45,6 +46,11 @@ describe('toServeRequest', () => {
     expect(request.commentCount).toBe(12)
     expect(request.onlyShowInfo).toBe(true)
     expect(request.api).toBe('tv')
+  })
+
+  it('mtime 开启时透传为 true', () => {
+    const request = toServeRequest({ ...DEFAULT_OPTIONS, mtime: true }, 'av170001')
+    expect(request.mtime).toBe(true)
   })
 
   it('serve 排除字段不进请求体', () => {

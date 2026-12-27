@@ -23,7 +23,7 @@ internal static partial class PlayUrlClient
         return Uri.EscapeDataString(value);
     }
 
-    internal static async Task<string> FetchAsync(PlayUrlRequest req, string qn = "0", CancellationToken ct = default)
+    internal static async Task<string> FetchAsync(PlayUrlRequest req, string qn = "0", bool projection = false, CancellationToken ct = default)
     {
         LogDebug("aid={0},Cid={1},epId={2},api={3},qn={4}", req.Aid, req.Cid, req.EpId, req.Api, qn);
 
@@ -35,7 +35,7 @@ internal static partial class PlayUrlClient
         LogDebug("bangumi={0},cheese={1}", req.IsBangumi, req.IsCheese);
 
         var api = BuildPrefix(req.Api == ApiType.Tv, req.IsBangumi, req.IsCheese, req.Cfg.TvHost, req.Cfg.Host)
-            + (req.Api == ApiType.Tv ? BuildTvQuery(req, qn) : BuildWebQuery(req, qn));
+            + (req.Api == ApiType.Tv ? BuildTvQuery(req, qn, projection) : BuildWebQuery(req, qn));
 
         var webJson = await GetWebSourceAsync(api, req.Cfg, null, ct);
         if (!PlayUrlResponse.IsVipRestricted(webJson))
@@ -99,7 +99,7 @@ internal static partial class PlayUrlClient
         return $"https://{prefix}?";
     }
 
-    internal static string BuildTvQuery(PlayUrlRequest req, string qn)
+    internal static string BuildTvQuery(PlayUrlRequest req, string qn, bool projection = false)
     {
         StringBuilder query = new( );
         if (req.Cfg.Token.Length != 0)
@@ -115,8 +115,8 @@ internal static partial class PlayUrlClient
 
         // TV 端点实测不提供 qn=100（智能修复），保持 4048 即可；强改 12240 无收益且可能触发风控
         query.Append("&fnval=4048&fnver=0&fourk=1");
-        // 竖屏稿件不带该参数时接口只发 480P（实测 1080×1920 与 2160×3840 均如此），番剧无收益
-        if (!req.IsBangumi)
+        // 普通横屏稿件带 is_proj=1 会取到带平台水印的 tvproj 流；竖屏稿件不带时只发 480P，番剧无收益
+        if (!req.IsBangumi && projection)
         {
             query.Append("&is_proj=1");
         }

@@ -125,6 +125,7 @@ public partial class MainWindow
         SingleThreadCheckBox.IsEnabled = videoLike && !infoOnly;
         SaveRecordsCheckBox.IsEnabled = videoLike && !infoOnly;
         StopOnErrorCheckBox.IsEnabled = videoLike && !infoOnly;
+        MtimeCheckBox.IsEnabled = videoLike && mux != "none" && !infoOnly;
         HideStreamsCheckBox.IsEnabled = videoLike && !infoOnly;
         EncodingFirstCheckBox.IsEnabled = videoLike && !infoOnly;
         AllowPcdnCheckBox.IsEnabled = videoLike && !infoOnly;

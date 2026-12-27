@@ -15,6 +15,7 @@ export interface TaskOptions {
   allowPreview: boolean
   saveRecords: boolean
   stopOnError: boolean
+  mtime: boolean
   videoAscending: boolean
   audioAscending: boolean
   interactivePages: boolean
@@ -51,6 +52,7 @@ export const DEFAULT_OPTIONS: TaskOptions = {
   allowPreview: false,
   saveRecords: false,
   stopOnError: false,
+  mtime: false,
   videoAscending: false,
   audioAscending: false,
   interactivePages: false,
@@ -193,6 +195,7 @@ export function toServeRequest(options: TaskOptions, url: string): ServeRequestO
     noForceHost: options.noForceHost,
     saveArchivesToFile: options.saveRecords,
     stopOnError: options.stopOnError,
+    mtime: options.mtime,
     interactivePages: options.interactivePages,
     interactiveQuality: options.interactiveQuality,
     liveQuality: options.liveQuality,

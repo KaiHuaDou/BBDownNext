@@ -104,7 +104,7 @@ internal static class MuxFinish
 
         File.Move(muxingPath, savePath, true);
 
-        if (p.PubTime > 0)
+        if (myOption.Mtime && p.PubTime > 0)
         {
             try
             {

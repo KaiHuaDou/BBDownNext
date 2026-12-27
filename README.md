@@ -233,7 +233,7 @@ dotnet build BBDown.GUI -c Release
 
 产物在 `BBDown.GUI/bin/Release/net11.0-windows/` 下。
 
-> 图形界面在 [ci.yml](https://github.com/KaiHuaDou/BBDownNext/blob/master/.github/workflows/ci.yml)（Windows / Linux，各 `x64` / `arm64`，Linux 仅 glibc）与 `macos.yml`（macOS）中构建自包含单文件产物并上传，可手动触发追加到最新 Release。Windows `x64` 另有 Win7 兼容包（`Win7Compatitable=true`，YY-Thunks 与 VC-LTL 静态补齐 CRT 依赖）；`win-arm64` 不提供 Win7 兼容版。
+> 图形界面在 [ci.yml](https://github.com/KaiHuaDou/BBDownNext/blob/master/.github/workflows/ci.yml)（Windows / Linux，各 `x64` / `arm64`，Linux 仅 glibc）与 `macos.yml`（macOS）中构建自包含单文件产物并上传，可手动触发追加到最新 Release。Linux glibc 产物使用 Ubuntu 20.04 LTS sysroot 链接，需 glibc 2.31 及以上。Windows `x64` 另有 Win7 兼容包（`Win7Compatitable=true`，YY-Thunks 与 VC-LTL 静态补齐 CRT 依赖）；`win-arm64` 不提供 Win7 兼容版。
 
 ### Web 前端
 
@@ -352,6 +352,7 @@ BBDown "live12345" -lq 400                              # 指定直播清晰度
 | `--post-process`     |        | 外部后处理进程（见 [^postprocess]）                   |
 | `--allow-preview`    | `-P`   | 保留充电专属稿件的试看片段（见 [^allowpreview]）      |
 | `--lang`             | `-L`   | 混流音频语言代码，如 `chi`、`jpn`                     |
+| `--mtime`            |        | 将混流产物的修改时间设为视频发布时间；无则保留        |
 
 多个字符可连写（`-g av`、`-W sS`），也可重复选项（`-W s -W S`）；一个值内允许空格或逗号。
 
@@ -619,9 +620,9 @@ WEB / TV / APP 凭据合并存于一个 JSON 对象，由 `login`、`login --tv`
 
 FLV 固定以最高清晰度请求播放地址，`-q` 对它不生效。需要按清晰度选择时用默认的 DASH 封装。
 
-**Q：TV 模式下竖屏视频只有 480P？**
+**Q：TV 模式下横屏视频带水印 / 竖屏视频只有 480P？**
 
-`--api tv` 的 UGC 请求固定带 `is_proj=1`（竖屏 / 投影流），档位由账号权限决定，4K / 8K 需大会员。番剧请求不带该参数。
+`--api tv` 的 UGC 请求默认不带 `is_proj=1`，普通横屏稿件取无水印的 720P 源；响应为竖屏且最高只有 480P 时自动带 `is_proj=1` 重取。番剧请求不带该参数，档位由账号权限决定。
 
 **Q：aria2c 如何使用？**
 

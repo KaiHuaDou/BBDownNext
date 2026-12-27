@@ -19,6 +19,7 @@ public sealed record TaskParams
     public bool AllowPreview { get; init; }
     public bool SaveRecords { get; init; }
     public bool StopOnError { get; init; }
+    public bool Mtime { get; init; }
     public bool Debug { get; init; }
     public bool VideoAscending { get; init; }
     public bool AudioAscending { get; init; }
@@ -99,6 +100,7 @@ public static class TaskParamsMapper
             NoForceHost = options.NoForceHost,
             SaveArchivesToFile = options.SaveRecords,
             StopOnError = options.StopOnError,
+            Mtime = options.Mtime,
             FilePattern = options.FilePattern,
             MultiFilePattern = options.MultiFilePattern,
             Pages = options.Pages,

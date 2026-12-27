@@ -67,6 +67,7 @@ export interface OptionAvailability {
   maxRetry: boolean
   mux: boolean
   lang: boolean
+  mtime: boolean
   ascending: boolean
   interactiveQuality: boolean
   api: boolean
@@ -104,6 +105,7 @@ export function optionAvailability(args: {
     maxRetry: editable,
     mux: editable,
     lang: editable && mux !== 'none',
+    mtime: editable && mux !== 'none',
     ascending: videoLikeMode,
     interactiveQuality: videoLikeMode,
     api: videoLikeMode,

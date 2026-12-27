@@ -162,6 +162,20 @@ public class CommandLineInvokerTests
     }
 
     [Fact]
+    public async Task Mtime_DefaultsToFalse( )
+    {
+        var opt = await ParseAsync(SampleUrl);
+        Assert.False(opt.Mtime);
+    }
+
+    [Fact]
+    public async Task Mtime_Flag_Enables( )
+    {
+        var opt = await ParseAsync(SampleUrl, "--mtime");
+        Assert.True(opt.Mtime);
+    }
+
+    [Fact]
     public async Task NoForceHost_DefaultsToFalse( )
     {
         var opt = await ParseAsync(SampleUrl);

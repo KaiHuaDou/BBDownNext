@@ -8,10 +8,23 @@
 
 ## [v2.3.4]
 
+### 新增
+
+- **文件修改时间**
+    - 新增 `--mtime` 选项，将混流产物的修改时间设为视频发布时间；未指定或无发布时间时保留写入时间
+    - GUI 与 WebUI 下载选项同步提供该项，`--mux none`、仅解析与非视频域下禁用
+    - serve 请求字段同步支持 `mtime`
+
+### 修复
+
+- **TV 通道横屏视频带平台水印**
+    - `--api tv` 的 UGC 请求默认不带 `is_proj=1`，横屏稿件取无水印的 720P 源；响应为竖屏且最高只有 480P 时带 `is_proj=1` 重取
+
 ### 构建
 
 - NuGet 推送由 nupkg 自动附带 snupkg
 - `BBDownNext` 工具包附带根目录 README，并增加 `net10.0` 目标框架，`net11.0` 保持为 AOT 发布目标
+- Linux glibc 产物使用 Ubuntu 20.04 LTS sysroot 链接，最低 glibc 需求为 2.31
 
 ## [v2.3.3]
 

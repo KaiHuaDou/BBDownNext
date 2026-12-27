@@ -104,9 +104,10 @@ describe('optionAvailability', () => {
     expect(a.ascending).toBe(true)
   })
 
-  it('混流方式为 none 时禁用混流音频语言', () => {
+  it('混流方式为 none 时禁用混流音频语言与修改时间', () => {
     const none = optionAvailability({ mode: null, infoOnly: false, commentsCount: 0, mux: 'none' })
     expect(none.lang).toBe(false)
+    expect(none.mtime).toBe(false)
     const mpeg4 = optionAvailability({
       mode: null,
       infoOnly: false,
@@ -114,6 +115,7 @@ describe('optionAvailability', () => {
       mux: 'mpeg4'
     })
     expect(mpeg4.lang).toBe(true)
+    expect(mpeg4.mtime).toBe(true)
   })
 
   it('评论行为零条数与不可评论域禁用', () => {

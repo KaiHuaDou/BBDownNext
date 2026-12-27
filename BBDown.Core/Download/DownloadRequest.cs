@@ -129,6 +129,10 @@ public sealed record DownloadRequest
     /// </summary>
     public string Lang { get; init; } = "";
     /// <summary>
+    /// 将混流产物的修改时间设为视频发布时间（--mtime）
+    /// </summary>
+    public bool Mtime { get; init; }
+    /// <summary>
     /// 请求 user-agent；空串由 Core 取默认值
     /// </summary>
     public string UserAgent { get; init; } = "";

@@ -221,6 +221,36 @@ internal static class PlayUrlResponse
         };
     }
 
+    // TV UGC 先不带 is_proj 请求：横屏稿件返回无水印源，竖屏稿件只下发 480P
+    // 响应视频轨为竖屏且最高档不超过 480P 时需要带 is_proj=1 重取
+    internal static bool NeedsTvProjection(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = GetRootNode(doc.RootElement, ResolveDataNodeName(doc.RootElement));
+            var video = ArrayAtPath(root, "dash", "video");
+            if (video is not { Count: > 0 })
+            {
+                return false;
+            }
+
+            var width = ReadLong(video[0], "width");
+            var height = ReadLong(video[0], "height");
+            if (width <= 0 || height <= width)
+            {
+                return false;
+            }
+
+            var rank480 = Config.QualityRank("32");
+            return video.TrueForAll(node => Config.QualityRank(ReadText(node, "id")) >= rank480);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     // 试看判定：payload 节点 is_preview=1（数字或布尔）即仅含试看片段（未登录 / 权限不足的典型表现）
     // 仅此一个内容态判定；播放端其它拒绝原因（DRM 等）不属解析层职责，不解读
     internal static bool IsPreview(JsonElement payload)
