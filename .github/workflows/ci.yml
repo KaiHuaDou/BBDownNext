@@ -285,7 +285,9 @@ jobs:
           sysroot="$RUNNER_TEMP/ubuntu2004-sysroot"
           mkdir -p "$apt_dir/lists/partial" "$apt_dir/sources.list.d" "$apt_dir/cache/archives/partial" "$sysroot"
           echo "deb $mirror focal main" > "$apt_dir/sources.list"
-          apt_opts=(-o "Dir::Etc::sourcelist=$apt_dir/sources.list" -o "Dir::Etc::sourceparts=$apt_dir/sources.list.d" -o "Dir::State::lists=$apt_dir/lists" -o "Dir::Cache=$apt_dir/cache")
+          touch "$apt_dir/status"
+          # 空 status 隔离宿主 dpkg 状态，否则 apt 会按宿主已装的新版本去 focal 源里找同名版本
+          apt_opts=(-o "Dir::Etc::sourcelist=$apt_dir/sources.list" -o "Dir::Etc::sourceparts=$apt_dir/sources.list.d" -o "Dir::State::lists=$apt_dir/lists" -o "Dir::State::status=$apt_dir/status" -o "Dir::Cache=$apt_dir/cache")
           apt-get "${apt_opts[@]}" update
           (cd "$apt_dir" && apt-get "${apt_opts[@]}" download libc6 libc6-dev libgcc-s1 libgcc-9-dev)
           for deb in "$apt_dir"/*.deb; do

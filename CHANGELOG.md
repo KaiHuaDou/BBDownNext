@@ -34,6 +34,7 @@
 - NuGet 推送由 nupkg 自动附带 snupkg
 - `BBDownNext` 工具包附带根目录 README，并增加 `net10.0` 目标框架，`net11.0` 保持为 AOT 发布目标
 - Linux glibc 产物使用 Ubuntu 20.04 LTS sysroot 链接，最低 glibc 需求为 2.31
+- 修复构建 sysroot 误读宿主 dpkg 状态导致取包失败；更新 NuGet 与 WebUI 依赖
 
 ## [v2.3.3]
 
