@@ -47,7 +47,13 @@ public partial class MainWindow
         ApplyDownloadArea(mode, infoOnly, mux);
         ApplyEnvironmentArea(mode, infoOnly, UseAria2cCheckBox.IsChecked == true, mux);
         ApplyParserArea(mode);
-        ApplyTargetLine(info, ContentWarnings(info is not null, mode, content, comments, infoOnly));
+        var warnings = ContentWarnings(info is not null, mode, content, comments, infoOnly);
+        if (UposHostWarning( ) is { } uposError)
+        {
+            warnings = warnings is null ? uposError : $"{warnings}；{uposError}";
+        }
+
+        ApplyTargetLine(info, warnings);
     }
 
     private static ContentMode? ModeOf(TargetKind kind)
@@ -128,9 +134,8 @@ public partial class MainWindow
         MtimeCheckBox.IsEnabled = videoLike && mux != "none" && !infoOnly;
         HideStreamsCheckBox.IsEnabled = videoLike && !infoOnly;
         EncodingFirstCheckBox.IsEnabled = videoLike && !infoOnly;
-        AllowPcdnCheckBox.IsEnabled = videoLike && !infoOnly;
-        NoForceHostCheckBox.IsEnabled = videoLike && !infoOnly;
         NoForceHttpCheckBox.IsEnabled = videoLike && !infoOnly;
+        UposHostBox.IsEnabled = videoLike && !infoOnly;
         DebugCheckBox.IsEnabled = !infoOnly;
         DelayPerPageBox.IsEnabled = videoLike && !infoOnly;
         MaxRetryBox.IsEnabled = videoLike && !infoOnly;
@@ -188,6 +193,12 @@ public partial class MainWindow
 
         TargetHintText.Text = warnings is null ? $"✓ {info.Description}" : $"✓ {info.Description} · {warnings}";
         TargetHintText.Foreground = ThemeBrush.Get(warnings is null ? ThemeBrush.Ok : ThemeBrush.Waiting);
+    }
+
+    private string? UposHostWarning( )
+    {
+        DownloadNodes.Parse(ReadUposHost( ), out var error);
+        return error;
     }
 
     private string? ContentWarnings(bool hasTarget, ContentMode? mode, DownloadContent content, int comments, bool infoOnly)

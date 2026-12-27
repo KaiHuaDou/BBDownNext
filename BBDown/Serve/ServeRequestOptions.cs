@@ -50,9 +50,7 @@ internal sealed class ServeRequestOptions
     public string? CommentFormats { get; set; }
     public bool VideoAscending { get; set; }
     public bool AudioAscending { get; set; }
-    public bool AllowPcdn { get; set; }
     public bool AllowPreview { get; set; }
-    public bool NoForceHost { get; set; }
     public bool SaveArchivesToFile { get; set; }
     public bool StopOnError { get; set; }
     /// <summary>交互式逐集确认（--interactive-pages）。经 AskBus 发布选项请求，由 WebSocket 事件流送达客户端应答；无订阅者时回落非交互。</summary>
@@ -64,11 +62,12 @@ internal sealed class ServeRequestOptions
     public string Pages { get; set; } = "";
     public string Lang { get; set; } = "";
     public bool Mtime { get; set; }
-    public string UposHost { get; set; } = "";
+    /// <summary>下载服务器选择，写法同 --upos-host</summary>
+    public string UposHost { get; set; } = BBDown.Core.Download.DownloadNodes.Default;
     public int DelayPerPage { get; set; }
     /// <summary>每个下载项的额外重试次数，未指定时为 3。</summary>
     public int MaxRetry { get; set; } = 3;
-    /// <summary>BiliPlus area（hk / tw / th），其余取值在 WorkSetup.ResolveConfig 回落空串。</summary>
+    /// <summary>区域代理的区域（cn / hk / tw / th），仅在 serve 启动参数指定的 host 非官方域名且 api 为 web / intl 时生效。</summary>
     public string Area { get; set; } = "";
 
     /// <summary>任务完成回调地址（仅允许公网 http/https，由服务端做 SSRF 校验）。</summary>

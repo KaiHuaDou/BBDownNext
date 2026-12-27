@@ -54,14 +54,12 @@ public sealed record TaskParams
     public string MultiFilePattern { get; init; } = "";
 
     // 高级选项
-    public bool AllowPcdn { get; init; }
-    public bool NoForceHost { get; init; }
     public bool NoForceHttp { get; init; }
     public string Host { get; init; } = "";
     public string EpHost { get; init; } = "";
     public string TvHost { get; init; } = "";
     public string Area { get; init; } = "";
-    public string UposHost { get; init; } = "";
+    public string UposHost { get; init; } = DownloadNodes.Default;
 }
 
 /// <summary>把面板选项转换为 Core 的下载请求。数值/枚举字段解析失败时回落安全默认值。</summary>
@@ -94,10 +92,8 @@ public static class TaskParamsMapper
             AudioAscending = options.AudioAscending,
             InteractivePages = options.InteractivePages,
             InteractiveQuality = options.InteractiveQuality,
-            AllowPcdn = options.AllowPcdn,
             AllowPreview = options.AllowPreview,
             LiveQuality = int.TryParse(options.LiveQuality, out var quality) ? quality : LiveQuality.Original,
-            NoForceHost = options.NoForceHost,
             SaveArchivesToFile = options.SaveRecords,
             StopOnError = options.StopOnError,
             Mtime = options.Mtime,

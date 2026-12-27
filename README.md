@@ -104,7 +104,7 @@ nilaoda/BBDown 的增强分支，上游已归档。跨平台哔哩哔哩视频�
 
 - `login` 扫码登录（WEB / TV / APP），凭据保存至 `BBDown.data`，支持 `refresh_token` 续期
 - `-F` 单 P 文件名模板，`-M` 多 P 文件名模板，内置变量见 `--file-pattern` 帮助；配置文件 `BBDown.config`
-- `--upos-host` 指定 CDN，`--allow-pcdn` 放行 PCDN 域名
+- `--upos-host` 选择下载服务器：默认 `[coso1]`，支持 `[keep]`、`[keep-pcdn]`、`[name]` 内置节点与裸服务器地址
 - 日志脱敏：Cookie、access\_token 与密钥不入日志
 - 凭据门：携带 Cookie 的请求仅发往 B 站官方域，或 `--host` / `--ep-host` / `--tv-host` 指定的主机
 
@@ -312,12 +312,30 @@ BBDown "live12345" -lq 400                              # 指定直播清晰度
 | 参数        | 简写 | 说明                                                                         |
 | ----------- | ---- | ---------------------------------------------------------------------------- |
 | `--api`     | `-a` | 解析通道：`web` / `tv` / `app` / `intl`，默认 `web`，忽略大小写（见 [^api]） |
-| `--host`    |      | BiliPlus host（见 [^host]）                                                  |
+| `--host`    |      | BiliPlus 代理 host（见 [^host] 与[接入 BiliPlus](#接入-biliplus)）            |
 | `--ep-host` |      | BiliPlus EP host（见 [^ep-host]）                                            |
 | `--tv-host` |      | TV 端接口 Host，用于代理 `api.snm0516.aisee.tv`                              |
-| `--area`    |      | 使用 BiliPlus 时的区域：`hk` / `tw` / `th`                                   |
+| `--area`    |      | 区域代理的区域：`cn` / `hk` / `tw` / `th`；仅在 `--host` 指向代理且 `--api web / intl` 时生效 |
 
 > `--api` 单选通道，`web` 之外按需携带对应凭据。番剧 / 课程在 `tv` 或 `intl` 下不可用时回退 `web`。
+
+### 接入 BiliPlus
+
+BiliPlus 指区域解析代理（BiliRoaming 节点或自建反代）：`--host` 把 playurl 请求发往代理（只写域名，不带 `https://`），`--area` 指定出口区域，`--access-token` 提供账号权限。代理能获取账号的大部分权限，只用可信节点。
+
+```bash
+# web 通道：指定香港出口
+BBDown "BV16h4y137YS" --host <代理域名> --area hk --access-token <token>
+
+# intl 通道：走代理的 INTL 网关，--area 省略时默认 th
+BBDown "ep68540" --api intl --host <代理域名> --area tw --access-token <token>
+```
+
+- `area` 取值 `cn` / `hk` / `tw` / `th`，仅在 `--host` 非官方主站且通道为 `web` / `intl` 时生效，其余情况告警忽略。`web` 不带 `--area` 时只换主机；`intl` 不带 `--area` 时默认 `th`，`--host` 为官方主站时直连 `api.biliintl.com`。
+- `web` / `intl` 不会从 `BBDown.data` 自动加载 token，需显式传 `--access-token`；`intl` 番剧需具体 `ep` 号，回退 `web` 时仍发往 `--host`。
+- 番剧列表走 `--ep-host`（默认官方），多数公共代理不支持该接口，本机可达官方时保持默认。
+- 本地 `BBDown.data` 或 `--cookie` 的 Cookie 会发往 `--host` / `--ep-host`，注意本地登录状态。保留代理下发的原始媒体地址可加 `--upos-host [keep]`。
+- `serve` 模式由启动参数固定代理与凭据：`BBDown serve --api-host <代理域名> --access-token <token>`，请求体传 `"api": "web"`（或 `"intl"`）和 `"area": "hk"`。
 
 ### 清晰度与编码
 
@@ -400,9 +418,7 @@ BBDown "live12345" -lq 400                              # 指定直播清晰度
 | `--single-thread`  | `-st`    | 单线程下载，用于不支持 Range 的服务器；不加则多线程         |
 | `--delay-per-page` |          | 分 P 间隔秒数，默认 `0`                                     |
 | `--max-retry`      |          | 每个下载项在首次尝试外的重试次数，默认 `3`                  |
-| `--upos-host`      |          | 自定义 upos（CDN）服务器                                    |
-| `--no-force-host`  |          | 不替换下载服务器 host（默认替换）                           |
-| `--allow-pcdn`     |          | 不替换 PCDN 域名，仅在正常情况与 `--upos-host` 均失败时使用 |
+| `--upos-host`      |          | 选择下载服务器，默认 `[coso1]`：`[keep]` 保留原地址，`[keep-pcdn]` 保留 PCDN，`[name]` 选内置节点，其他值直接替换 |
 | `--no-force-http`  |          | 下载音视频时不把 HTTPS 降为 HTTP（默认降级）                |
 
 ### 账号与凭据

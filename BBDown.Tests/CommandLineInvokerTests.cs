@@ -176,17 +176,32 @@ public class CommandLineInvokerTests
     }
 
     [Fact]
-    public async Task NoForceHost_DefaultsToFalse( )
+    public async Task UposHost_DefaultsToCoso1( )
     {
         var opt = await ParseAsync(SampleUrl);
-        Assert.False(opt.NoForceHost);
+        Assert.Equal("[coso1]", opt.UposHost);
     }
 
-    [Fact]
-    public async Task NoForceHost_Flag_Enables( )
+    [Theory]
+    [InlineData("[keep]")]
+    [InlineData("[keep-pcdn]")]
+    [InlineData("[coso1]")]
+    [InlineData("[cos]")]
+    [InlineData("upos-sz-mirrorali.bilivideo.com")]
+    public async Task UposHost_AcceptsValidValues(string value)
     {
-        var opt = await ParseAsync(SampleUrl, "--no-force-host");
-        Assert.True(opt.NoForceHost);
+        var opt = await ParseAsync(SampleUrl, "--upos-host", value);
+        Assert.Equal(value, opt.UposHost);
+    }
+
+    [Theory]
+    [InlineData("[unknown]")]
+    [InlineData("cos")]
+    public void UposHost_InvalidValue_IsParseError(string value)
+    {
+        var root = CommandLineInvoker.GetRootCommand(_ => Task.FromResult(0));
+        var parseResult = root.Parse([SampleUrl, "--upos-host", value]);
+        Assert.NotEmpty(parseResult.Errors);
     }
 
     [Fact]

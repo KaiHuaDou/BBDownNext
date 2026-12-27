@@ -221,18 +221,6 @@ const toggleFmt = (formats: string, value: string, on: boolean): string => {
           >
           <label class="check" :class="{ 'pointer-events-none': !availability.downloadChecks }">
             <input
-              v-model="options.allowPcdn"
-              type="checkbox"
-              :disabled="!availability.downloadChecks" />允许 PCDN</label
-          >
-          <label class="check" :class="{ 'pointer-events-none': !availability.downloadChecks }">
-            <input
-              v-model="options.noForceHost"
-              type="checkbox"
-              :disabled="!availability.downloadChecks" />不强制替换 host</label
-          >
-          <label class="check" :class="{ 'pointer-events-none': !availability.downloadChecks }">
-            <input
               v-model="options.noForceHttp"
               type="checkbox"
               :disabled="!availability.downloadChecks" />避免降级 HTTP</label
@@ -374,16 +362,16 @@ const toggleFmt = (formats: string, value: string, on: boolean): string => {
             v-model="options.area"
             class="field"
             placeholder="不启用"
-            title="BiliPlus 区域：hk / tw / th" />
+            title="区域代理的区域：cn / hk / tw / th，仅在 Host 非官方且 API 为 web / intl 时生效" />
         </div>
         <div class="row">
-          <label class="row-label" for="upos-host">Upos Host</label>
+          <label class="row-label" for="upos-host">下载服务器</label>
           <input
             id="upos-host"
             v-model="options.uposHost"
             class="field"
-            placeholder="不替换"
-            title="自定义 upos 服务器" />
+            placeholder="默认 [coso1]"
+            title="默认 [coso1]，[keep] 保留原地址，[keep-pcdn] 保留 PCDN，[name] 选内置节点，其它值直接替换" />
         </div>
       </div>
     </details>

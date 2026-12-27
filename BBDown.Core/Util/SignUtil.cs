@@ -114,6 +114,13 @@ internal static class SignUtil
         return Md5Hex(query + secret);
     }
 
+    // APP 签名要求按参数名排序后再序列化，签名串与请求串共用同一结果
+    public static string SortedQuery(IReadOnlyDictionary<string, string> parameters)
+    {
+        return string.Join('&', parameters.OrderBy(p => p.Key, StringComparer.Ordinal)
+            .Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
+    }
+
     public static string UnixTimestamp(bool seconds = true)
     {
         var ts = DateTimeOffset.Now;

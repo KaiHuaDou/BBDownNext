@@ -27,7 +27,7 @@
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `BBDown.Core/Download/DownloadUtil.cs` ReplaceUrl             | 默认把 bilivideo 的 https 强制改写为 http（`--no-force-http` 可关）；`*.mcdn.bilivideo.cn:` 域名除外 | B 站 CDN 证书链历史问题的兼容性 workaround；mcdn 节点只支持 https      |
 | `BBDown.Core/Download/DownloadUtil.cs` DownloadAsync          | URL 含 `-cmcc-` 时强制单线程                                                                         | CMCC 节点不支持 Range / 多线程分片                                     |
-| `BBDown.Core/Download/CdnHost.cs`                             | 默认把 upos host 强制替换为备用 host（`--no-force-host` 可关）                                       | 部分 CDN 节点对非浏览器流量限速 / 失效                                 |
+| `BBDown.Core/Download/CdnHost.cs`                             | 默认把 upos host 强制替换为 `[coso1]`（`--upos-host [keep]` 可关）                                 | 部分 CDN 节点对非浏览器流量限速 / 失效                                 |
 | `BBDown.Core/Download/DownloaderAdapter.cs` IsDownloadSuccess | downloader 库把「目标已存在即跳过」以 Failed 状态送达且保留文件，该组合判定为成功                    | 库的隐式约定，已抽纯函数并锁定单测                                     |
 | `BBDown.Core/Download/BBDownAria2c.cs`                        | 6 小时进程级硬超时 + `Kill(true)`（连带子进程）                                                      | 防 aria2c 僵死占住并发槽；aria2c 会派生子进程                          |
 | `BBDown.Core/Media/FlvDownload.cs` IsCodecUnsupported         | FLV 链路拒绝 HEVC / AV1（上游拦截）                                                                  | FLV 容器不支持 HEVC / AV1；`MergeFLV` 的 `h264_mp4toannexb` 依赖该前提 |

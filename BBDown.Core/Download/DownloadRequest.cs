@@ -89,19 +89,11 @@ public sealed record DownloadRequest
     /// </summary>
     public bool AudioAscending { get; init; }
     /// <summary>
-    /// 允许回退 PCDN 域名，仅在正常与 `UposHost` 均失败时使用
-    /// </summary>
-    public bool AllowPcdn { get; init; }
-    /// <summary>
     /// 允许下载充电专属稿件的试看片段，产物文件名带 `[试看]` 前缀
     /// </summary>
     public bool AllowPreview { get; init; }
     /// <summary>直播录制清晰度（qn）。未登录时服务端会无视该值直接下发 250。</summary>
     public int LiveQuality { get; init; } = BBDown.Core.Download.LiveQuality.Original;
-    /// <summary>
-    /// 不替换下载服务器 host
-    /// </summary>
-    public bool NoForceHost { get; init; }
     /// <summary>
     /// 记录已下载分 P，再次运行时跳过
     /// </summary>
@@ -167,9 +159,10 @@ public sealed record DownloadRequest
     /// </summary>
     public string Aria2cPath { get; init; } = "";
     /// <summary>
-    /// 自定义 CDN 服务器；空串用接口下发的地址
+    /// 下载服务器选择，默认 `[coso1]`；`[keep]` 保留接口下发的地址，`[keep-pcdn]` 保留带端口的 PCDN 地址，
+    /// `[name]` 选择内置节点，其它取值作为服务器地址直接替换
     /// </summary>
-    public string UposHost { get; init; } = "";
+    public string UposHost { get; init; } = DownloadNodes.Default;
     /// <summary>
     /// 分 P 之间的间隔秒数，默认 `0`
     /// </summary>
@@ -187,7 +180,7 @@ public sealed record DownloadRequest
     /// </summary>
     public string TvHost { get; init; } = BiliApi.TvHost;
     /// <summary>
-    /// BiliPlus 区域：`hk` / `tw` / `th`；其他取值视为未指定
+    /// 区域代理的区域：`cn` / `hk` / `tw` / `th`；仅在 `Host` 非官方域名且 `--api web / intl` 时生效，其他取值视为未指定
     /// </summary>
     public string Area { get; init; } = "";
     /// <summary>

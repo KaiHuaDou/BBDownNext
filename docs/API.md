@@ -85,8 +85,8 @@ curl -X POST -H 'Content-Type: application/json' \
 | `pages`            | 分 P 选择，语法同 `-p`                                         |
 | `liveQuality`      | 直播清晰度，默认原画                                           |
 | `lang`             | 混流音频语言                                                   |
-| `uposHost`         | 自定义 CDN 服务器                                              |
-| `area`             | BiliPlus 区域，`hk` / `tw` / `th`                              |
+| `uposHost`         | 下载服务器选择，默认 `[coso1]`，写法同 `--upos-host`            |
+| `area`             | 区域代理的区域，`cn` / `hk` / `tw` / `th`；仅在启动参数 host 指向代理且 api 为 web / intl 时生效 |
 | `commentCount`     | 评论条数，默认 `0`                                             |
 | `commentSort`      | `hot` / `time`                                                 |
 | `commentFormats`   | 评论导出格式，默认 `json,txt`                                  |
@@ -95,7 +95,7 @@ curl -X POST -H 'Content-Type: application/json' \
 | `allowPreview`     | 保留充电专属稿件的试看片段                                     |
 | `callBackWebHook`  | 任务完成后以 POST 向该地址回传 `DownloadTask` JSON；留空不回调 |
 
-其余布尔字段与命令行同名选项对应：`singleThread`、`noForceHttp`、`noForceHost`、`allowPcdn`、`hideStreams`、`showAll`、`onlyShowInfo`、`videoAscending`、`audioAscending`、`encodingFirst`、`stopOnError`、`saveArchivesToFile`、`mtime`、`interactivePages`、`interactiveQuality`。
+其余布尔字段与命令行同名选项对应：`singleThread`、`noForceHttp`、`hideStreams`、`showAll`、`onlyShowInfo`、`videoAscending`、`audioAscending`、`encodingFirst`、`stopOnError`、`saveArchivesToFile`、`mtime`、`interactivePages`、`interactiveQuality`。
 
 > 工具路径、`workDir`、`filePattern`、`multiFilePattern`、`useAria2c`、`userAgent`、`configFile`、`debug`、host 三项与凭据字段不在请求约定内，传入会被忽略，一律以启动参数为准。
 

@@ -33,7 +33,7 @@ internal static class FlvDownload
 
         // 替换 host 前留原始直链：备用 CDN 缺少部分内容（404）时改回原始地址下载
         var originalClips = parsedResult.Clips.ToArray( );
-        CdnHost.Apply(myOption, parsedResult.Clips, ctx.Fetch.Cfg);
+        CdnHost.Apply(myOption, parsedResult.Clips);
 
         TrackSelect.PrintFlvTracksInfo(parsedResult, parsedResult.Clips, plan.OnlyShowInfo);
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -133,7 +134,12 @@ internal static partial class PlayUrlClient
         query.Append($"support_multi_audio=true&from_client=BROWSER&avid={Esc(req.Aid)}&cid={Esc(req.Cid)}&fnval={fnval}&fnver=0&fourk=1");
         if (req.Cfg.Area.Length != 0)
         {
-            query.Append($"&access_key={Esc(req.Cfg.Token)}&area={Esc(req.Cfg.Area)}");
+            if (req.Cfg.Token.Length != 0)
+            {
+                query.Append($"&access_key={Esc(req.Cfg.Token)}");
+            }
+
+            query.Append($"&area={Esc(req.Cfg.Area)}");
         }
 
         query.Append($"&otype=json&qn={qn}");
@@ -168,31 +174,39 @@ internal static partial class PlayUrlClient
 
     internal static async Task<string> FetchIntlAsync(PlayUrlRequest req, string qn, string code = "0", CancellationToken ct = default)
     {
+        return await GetWebSourceAsync(BuildIntlQuery(req, qn, code), req.Cfg, null, ct);
+    }
+
+    internal static string BuildIntlQuery(PlayUrlRequest req, string qn, string code)
+    {
         var cfg = req.Cfg;
         var isBiliPlus = cfg.Host != BiliApi.MainHost;
         var api = $"https://{(isBiliPlus ? cfg.Host : BiliApi.IntlWebHost)}{BiliApi.IntlPlayUrlPath}?";
 
-        StringBuilder query = new( );
+        Dictionary<string, string> parameters = new(StringComparer.Ordinal)
+        {
+            ["aid"] = req.Aid,
+            ["cid"] = req.Cid,
+            ["ep_id"] = req.EpId,
+            ["platform"] = "android",
+            ["prefer_code_type"] = code,
+            ["qn"] = qn,
+            ["s_locale"] = "zh_SG",
+        };
         if (cfg.Token.Length != 0)
         {
-            query.Append($"access_key={Esc(cfg.Token)}&");
+            parameters["access_key"] = cfg.Token;
         }
 
-        query.Append($"aid={Esc(req.Aid)}");
         if (isBiliPlus)
         {
-            query.Append($"&appkey={BiliApi.BiliPlusAppKey}&area={Esc(cfg.Area.Length == 0 ? "th" : cfg.Area)}");
+            parameters["appkey"] = BiliApi.BstarAppKey;
+            parameters["area"] = cfg.Area.Length == 0 ? "th" : cfg.Area;
+            parameters["ts"] = UnixTimestamp( );
         }
 
-        query.Append($"&cid={Esc(req.Cid)}&ep_id={Esc(req.EpId)}&platform=android&prefer_code_type={code}&qn={qn}");
-        if (isBiliPlus)
-        {
-            query.Append($"&ts={UnixTimestamp( )}");
-        }
-
-        query.Append("&s_locale=zh_SG");
-        var param = query.ToString( );
-        return await GetWebSourceAsync(api + (isBiliPlus ? $"{param}&sign={AppSign(param, BiliApi.BiliPlusAppSecret)}" : param), cfg, null, ct);
+        var param = SortedQuery(parameters);
+        return api + (isBiliPlus ? $"{param}&sign={AppSign(param, BiliApi.BstarAppSecret)}" : param);
     }
 
     // 网页源码解析时抠取 window.__playinfo__ 里的 JSON；宿主类为 partial 以放置源生成正则

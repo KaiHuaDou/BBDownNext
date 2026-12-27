@@ -69,9 +69,7 @@ export interface ServeRequestOptions {
   commentFormats?: string
   videoAscending: boolean
   audioAscending: boolean
-  allowPcdn: boolean
   allowPreview: boolean
-  noForceHost: boolean
   saveArchivesToFile: boolean
   stopOnError: boolean
   mtime: boolean

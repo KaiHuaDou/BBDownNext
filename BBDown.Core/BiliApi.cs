@@ -48,15 +48,15 @@ public static class BiliApi
     /// APP 端签名密钥
     /// </summary>
     public const string PhoneAppSecret = "2653583c8873dea268ab9386918b1d65";
-    // BiliPlus appkey 体系：intl 通道走第三方代理主机（--host 非主站）时使用，与 TV / APP 密钥互不通用
+    // 蓝版（东南亚版，mobi_app bstar_a）Android 客户端密钥：intl 通道走区域代理主机时使用
     /// <summary>
-    /// BiliPlus 代理的 appkey，与 TV / APP 密钥不通用
+    /// 蓝版 Android 客户端 appkey，与 TV / APP 密钥不通用
     /// </summary>
-    public const string BiliPlusAppKey = "7d089525d3611b1c";
+    public const string BstarAppKey = "7d089525d3611b1c";
     /// <summary>
-    /// BiliPlus 代理的签名密钥
+    /// 蓝版 Android 客户端签名密钥
     /// </summary>
-    public const string BiliPlusAppSecret = "acd495b248ec528c2eed1e862d393126";
+    public const string BstarAppSecret = "acd495b248ec528c2eed1e862d393126";
 
     // 主机可被代理，故只登记路径
     /// <summary>

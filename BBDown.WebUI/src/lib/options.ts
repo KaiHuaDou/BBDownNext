@@ -22,8 +22,6 @@ export interface TaskOptions {
   interactiveQuality: boolean
   hideStreams: boolean
   encodingFirst: boolean
-  allowPcdn: boolean
-  noForceHost: boolean
   noForceHttp: boolean
   mux: MuxMode
   encodingPriority: string
@@ -59,8 +57,6 @@ export const DEFAULT_OPTIONS: TaskOptions = {
   interactiveQuality: false,
   hideStreams: false,
   encodingFirst: false,
-  allowPcdn: false,
-  noForceHost: false,
   noForceHttp: false,
   mux: 'mpeg4',
   encodingPriority: '',
@@ -76,7 +72,7 @@ export const DEFAULT_OPTIONS: TaskOptions = {
   liveQuality: DEFAULT_LIVE_QUALITY,
   api: 'web',
   area: '',
-  uposHost: '',
+  uposHost: '[coso1]',
   maxRetry: 3
 }
 
@@ -190,9 +186,7 @@ export function toServeRequest(options: TaskOptions, url: string): ServeRequestO
     commentFormats: options.commentsFormats,
     videoAscending: options.videoAscending,
     audioAscending: options.audioAscending,
-    allowPcdn: options.allowPcdn,
     allowPreview: options.allowPreview,
-    noForceHost: options.noForceHost,
     saveArchivesToFile: options.saveRecords,
     stopOnError: options.stopOnError,
     mtime: options.mtime,

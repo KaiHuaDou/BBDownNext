@@ -1,4 +1,9 @@
+using System;
+using System.Linq;
+
 using BBDown.Core.PlayUrl;
+
+using static BBDown.Core.Util.SignUtil;
 
 namespace BBDown.Core.Tests;
 
@@ -65,5 +70,64 @@ public class PlayUrlClientTests
     public void BuildLegacyApi_FollowsCheesePath(bool cheese, string expected)
     {
         Assert.Equal(expected, PlayUrlClient.BuildLegacyApi(cheese, "api.example.com"));
+    }
+
+    [Fact]
+    public void BuildWebQuery_AreaWithToken_IncludesAccessKeyAndArea( )
+    {
+        var cfg = AppConfig.Empty with { Area = "hk", Token = "abc123" };
+        var req = new PlayUrlRequest(new ResourceId.Av(1), "1", "2", "", ApiType.Web, "", cfg);
+
+        var query = PlayUrlClient.BuildWebQuery(req, "0");
+
+        Assert.Contains("&access_key=abc123&area=hk", query);
+    }
+
+    [Fact]
+    public void BuildWebQuery_AreaWithoutToken_OmitsEmptyAccessKey( )
+    {
+        var cfg = AppConfig.Empty with { Area = "hk" };
+        var req = new PlayUrlRequest(new ResourceId.Av(1), "1", "2", "", ApiType.Web, "", cfg);
+
+        var query = PlayUrlClient.BuildWebQuery(req, "0");
+
+        Assert.Contains("&area=hk", query);
+        Assert.DoesNotContain("access_key", query);
+    }
+
+    [Theory]
+    [InlineData("", "th")]
+    [InlineData("hk", "hk")]
+    public void BuildIntlQuery_ProxySignsSortedParams(string area, string expectedArea)
+    {
+        var cfg = AppConfig.Empty with { Host = "proxy.example.com", Area = area, Token = "abc123" };
+        var req = new PlayUrlRequest(new ResourceId.Ep(123), "1", "2", "123", ApiType.Intl, "", cfg);
+
+        var url = PlayUrlClient.BuildIntlQuery(req, "0", "0");
+        var query = url[(url.IndexOf('?') + 1)..];
+        var split = query.LastIndexOf("&sign=", StringComparison.Ordinal);
+        var param = query[..split];
+        var sign = query[(split + "&sign=".Length)..];
+        var keys = param.Split('&').Select(pair => pair.Split('=')[0]).ToArray( );
+
+        Assert.StartsWith("https://proxy.example.com", url);
+        Assert.Equal(keys.OrderBy(key => key, StringComparer.Ordinal), keys);
+        Assert.Contains($"area={expectedArea}", param);
+        Assert.Contains($"appkey={BiliApi.BstarAppKey}", param);
+        Assert.Equal(AppSign(param, BiliApi.BstarAppSecret), sign);
+    }
+
+    [Fact]
+    public void BuildIntlQuery_OfficialHost_OmitsProxySignature( )
+    {
+        var cfg = AppConfig.Empty with { Area = "hk" };
+        var req = new PlayUrlRequest(new ResourceId.Ep(123), "1", "2", "123", ApiType.Intl, "", cfg);
+
+        var url = PlayUrlClient.BuildIntlQuery(req, "0", "0");
+
+        Assert.StartsWith($"https://{BiliApi.IntlWebHost}", url);
+        Assert.DoesNotContain("area=", url);
+        Assert.DoesNotContain("sign=", url);
+        Assert.DoesNotContain("access_key", url);
     }
 }

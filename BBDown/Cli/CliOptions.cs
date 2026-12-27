@@ -55,8 +55,8 @@ internal static class CliOptions
     internal static readonly Option<string> Host = new("--host", [])
     {
         Description = """
-        指定 BiliPlus host。
-        使用 BiliPlus 需要 access_token，无需 cookie。
+        指定区域代理 host（如 BiliPlus）。
+        使用代理需要 access_token，无需 cookie；区域由 --area 指定。
         解析服务器能够获取你账号的大部分权限，请谨慎使用！
         """,
         DefaultValueFactory = _ => BiliApi.MainHost
@@ -75,7 +75,10 @@ internal static class CliOptions
         Description = "自定义 TV 端接口请求 Host",
         DefaultValueFactory = _ => BiliApi.TvHost
     };
-    internal static readonly Option<string> Area = new("--area", []) { Description = "（hk|tw|th）使用 BiliPlus 时指定 BiliPlus area" };
+    internal static readonly Option<string> Area = new("--area", [])
+    {
+        Description = "（cn|hk|tw|th）区域代理的区域；仅在 --host 指向区域代理且 --api web / intl 时生效"
+    };
 
     // 清晰度与编码
     internal static readonly Option<string> EncodingPriority = new("--encoding-priority", ["-e"])
@@ -230,9 +233,28 @@ internal static class CliOptions
         """,
         DefaultValueFactory = _ => 3
     };
-    internal static readonly Option<string> UposHost = new("--upos-host", []) { Description = "自定义 upos 服务器" };
-    internal static readonly Option<bool> NoForceHost = new("--no-force-host", []) { Description = "不强制替换下载服务器 host" };
-    internal static readonly Option<bool> AllowPcdn = new("--allow-pcdn", []) { Description = "不替换 PCDN 域名，仅在正常情况与 --upos-host 均无法下载时使用" };
+    internal static readonly Option<string> UposHost = new("--upos-host", [])
+    {
+        Description = $"""
+        选择下载服务器，默认 {DownloadNodes.Default}：
+          [keep]      保留接口下发的地址
+          [keep-pcdn] 保留带端口的 PCDN 地址，其余替换为默认备用节点
+          [name]      使用内置节点：{string.Join("、", DownloadNodes.All.Select(node => node.Id))}
+          其他值      作为服务器地址直接替换
+        """,
+        DefaultValueFactory = _ => DownloadNodes.Default,
+        CustomParser = result =>
+        {
+            var value = result.Tokens.Count == 0 ? "" : result.Tokens[^1].Value;
+            DownloadNodes.Parse(value, out var error);
+            if (error is not null)
+            {
+                result.AddError(error);
+            }
+
+            return value;
+        }
+    };
     internal static readonly Option<bool> NoForceHttp = new("--no-force-http", []) { Description = "下载音视频时避免降级为 HTTP" };
 
     // 账号与凭据

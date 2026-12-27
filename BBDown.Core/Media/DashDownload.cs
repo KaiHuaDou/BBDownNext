@@ -90,7 +90,7 @@ internal static class DashDownload
         // 替换 host 前留原始直链：备用 CDN 缺少部分内容（404）时改回原始地址下载
         var videoOriginalUrl = selectedVideo?.BaseUrl;
         var audioOriginalUrl = selectedAudio?.BaseUrl;
-        CdnHost.Apply(myOption, selectedVideo, selectedAudio, ctx.Fetch.Cfg);
+        CdnHost.Apply(myOption, selectedVideo, selectedAudio);
 
         if (MuxFinish.TrySkipExisting(session, prepared.SavePath) is { } skipped)
         {

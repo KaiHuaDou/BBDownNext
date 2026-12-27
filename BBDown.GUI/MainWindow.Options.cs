@@ -50,8 +50,6 @@ public partial class MainWindow
             AudioAscending = AudioAscendingCheckBox.IsChecked == true,
             InteractivePages = InteractivePagesCheckBox.IsChecked == true,
             InteractiveQuality = InteractiveQualityCheckBox.IsChecked == true,
-            AllowPcdn = AllowPcdnCheckBox.IsChecked == true,
-            NoForceHost = NoForceHostCheckBox.IsChecked == true,
             NoForceHttp = NoForceHttpCheckBox.IsChecked == true,
             Mux = ReadMux( ),
             EncodingPriority = EncodingPriorityPicker.Priority,
@@ -82,7 +80,7 @@ public partial class MainWindow
             EpHost = EpHostBox.Text.Trim( ),
             TvHost = TvHostBox.Text.Trim( ),
             Area = AreaBox.Text.Trim( ),
-            UposHost = UposHostBox.Text.Trim( ),
+            UposHost = ReadUposHost( ),
         };
     }
 
@@ -217,8 +215,6 @@ public partial class MainWindow
         AudioAscendingCheckBox.IsChecked = options.AudioAscending;
         InteractivePagesCheckBox.IsChecked = options.InteractivePages;
         InteractiveQualityCheckBox.IsChecked = options.InteractiveQuality;
-        AllowPcdnCheckBox.IsChecked = options.AllowPcdn;
-        NoForceHostCheckBox.IsChecked = options.NoForceHost;
         NoForceHttpCheckBox.IsChecked = options.NoForceHttp;
         ApplyMux(options.Mux);
         EncodingPriorityPicker.Reset(options.EncodingPriority);
@@ -249,7 +245,7 @@ public partial class MainWindow
         EpHostBox.Text = options.EpHost;
         TvHostBox.Text = options.TvHost;
         AreaBox.Text = options.Area;
-        UposHostBox.Text = options.UposHost;
+        ApplyUposHost(options.UposHost);
     }
 
     private void ApplyDanmakuFormats(string formats)

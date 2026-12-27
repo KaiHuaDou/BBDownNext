@@ -14,11 +14,20 @@
     - 新增 `--mtime` 选项，将混流产物的修改时间设为视频发布时间；未指定或无发布时间时保留写入时间
     - GUI 与 WebUI 下载选项同步提供该项，`--mux none`、仅解析与非视频域下禁用
     - serve 请求字段同步支持 `mtime`
+- **下载服务器选择**
+    - `--upos-host` 默认 `[coso1]`，支持 `[keep]`、`[keep-pcdn]`、`[name]` 内置节点与裸服务器地址
+    - GUI 下载选项与 WebUI 同步提供该输入，serve 请求字段 `uposHost` 写法相同
+
+### 变更
+
+- 移除 `--no-force-host` 与 `--allow-pcdn`，以及对应的 GUI / WebUI / serve 字段
+- `--area` 仅在 `--host` 指向区域代理且 `--api web / intl` 时生效，取值域增加 `cn`
 
 ### 修复
 
 - **TV 通道横屏视频带平台水印**
     - `--api tv` 的 UGC 请求默认不带 `is_proj=1`，横屏稿件取无水印的 720P 源；响应为竖屏且最高只有 480P 时带 `is_proj=1` 重取
+- 修复 `intl` 通道经 `--host` 代理取流时签名参数顺序错误导致的验签失败
 
 ### 构建
 

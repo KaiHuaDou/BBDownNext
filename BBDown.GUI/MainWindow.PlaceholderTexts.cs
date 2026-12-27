@@ -31,7 +31,7 @@ public partial class MainWindow
         Aria2cArgsBox.PlaceholderText = "-x16 -s16 -j16 -k5M";
         PagesBox.PlaceholderText = "下载全部（链接含集数时自动选中）";
         AreaBox.PlaceholderText = "不启用";
-        UposHostBox.PlaceholderText = "不替换";
+        UposHostBox.PlaceholderText = "默认 [coso1]";
         PostProcessPathBox.PlaceholderText = "不启用";
     }
 }

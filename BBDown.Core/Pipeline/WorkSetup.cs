@@ -16,7 +16,7 @@ namespace BBDown.Core.Pipeline;
 /// <summary>
 /// 运行前装配：工具路径、工作目录与优先级
 /// </summary>
-public static class WorkSetup
+public static partial class WorkSetup
 {
     /// <summary>
     /// 由请求生成运行配置
@@ -171,26 +171,16 @@ public static class WorkSetup
     public static AppConfig ResolveConfig(DownloadRequest myOption, ApiType api)
     {
         var (cookie, token) = CredentialStore.LoadAll(myOption.Cookie, myOption.AccessToken, api);
+        var host = string.IsNullOrWhiteSpace(myOption.Host) ? BiliApi.MainHost : myOption.Host.Trim( );
         return new AppConfig(
             cookie,
             token,
-            string.IsNullOrWhiteSpace(myOption.Host) ? BiliApi.MainHost : myOption.Host.Trim( ),
+            host,
             string.IsNullOrWhiteSpace(myOption.EpHost) ? BiliApi.MainHost : myOption.EpHost.Trim( ),
             string.IsNullOrWhiteSpace(myOption.TvHost) ? BiliApi.TvHost : myOption.TvHost.Trim( ),
-            NormalizeArea(myOption.Area),
+            NormalizeArea(myOption.Area, api, host, token),
             "",
             myOption.UserAgent.Trim( ));
-    }
-
-    // Area 是唯一会被拼进官方 API query 的请求字段：取值域只有 hk / tw / th。
-    // 白名单收在此处，CLI 与 serve 共用，否则任意文本会作为 area 参数注入 playurl 请求。
-    // 命中返回白名单里的规范形式，用户输入的大小写不进入 query
-    private static readonly string[] AreaCodes = ["hk", "tw", "th"];
-
-    private static string NormalizeArea(string? area)
-    {
-        var value = area?.Trim( ) ?? "";
-        return AreaCodes.FirstOrDefault(code => code.Equals(value, StringComparison.OrdinalIgnoreCase)) ?? "";
     }
 
     /// <summary>

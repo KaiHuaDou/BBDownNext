@@ -196,9 +196,15 @@
                                 <CheckBox x:Name="EncodingFirstCheckBox" Classes="CheckBoxItem" Content="编码优先于清晰度" />
                                 <CheckBox x:Name="DebugCheckBox"
                                           Classes="CheckBoxItem" Content="调试日志" IsCheckedChanged="DebugCheckBoxChecked" />
-                                <CheckBox x:Name="AllowPcdnCheckBox" Classes="CheckBoxItem" Content="允许 PCDN" />
-                                <CheckBox x:Name="NoForceHostCheckBox" Classes="CheckBoxItem" Content="不强制替换 host" />
                                 <CheckBox x:Name="NoForceHttpCheckBox" Classes="CheckBoxItem" Content="避免降级 HTTP" />
+                                <TextBlock Classes="FieldLabel" Text="下载服务器" Margin="0,5,0,0" />
+                                <ComboBox x:Name="UposHostBox"
+                                          IsEditable="True"
+                                          MinWidth="180"
+                                          ToolTip.Tip="默认 [coso1]，[keep] 保留原地址，[keep-pcdn] 保留 PCDN，[name] 选内置节点，其它值直接替换"
+                                          SelectionChanged="UposHostSelectionChanged"
+                                          KeyDown="AvailabilityInputChanged"
+                                          LostFocus="AvailabilityInputChanged" />
                             </StackPanel>
                             <Grid Grid.Column="1">
                                 <Grid.ColumnDefinitions>
@@ -449,7 +455,6 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Grid.Column="0"
                                        Classes="FieldLabel" Text="User-Agent" />
@@ -485,12 +490,7 @@
                                        Classes="FieldLabel" Text="Area" />
                             <TextBox x:Name="AreaBox"
                                      Grid.Row="6" Grid.Column="1"
-                                     Classes="FieldInput" ToolTip.Tip="BiliPlus 区域：hk / tw / th" />
-                            <TextBlock Grid.Row="7" Grid.Column="0"
-                                       Classes="FieldLabel" Text="Upos Host" />
-                            <TextBox x:Name="UposHostBox"
-                                     Grid.Row="7" Grid.Column="1"
-                                     Classes="FieldInput" ToolTip.Tip="自定义 upos 服务器" />
+                                     Classes="FieldInput" ToolTip.Tip="区域代理的区域：cn / hk / tw / th，仅在 Host 非官方且 API 为 web / intl 时生效" />
                         </Grid>
                     </Expander>
                 </StackPanel>

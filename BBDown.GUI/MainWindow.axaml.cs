@@ -55,6 +55,7 @@ public partial class MainWindow : Window
         }
 
         MuxBox.SelectedIndex = 0;
+        InitializeUposHostBox( );
 
         // 下载核心的日志直接进窗口日志区，按级别着色；Scope 标注任务序号
         MessageBus.Subscribe(OnLogMessage);

@@ -2,25 +2,36 @@ namespace BBDown.Core.Tests;
 
 public class WorkSetupTests
 {
-    // Area 会被逐字拼进官方 API 的 query（playurl 的 area= 参数），白名单收在 ResolveConfig，
-    // CLI 与 serve 共用；未命中回落空串，避免任意文本注入 query 参数
+    // area 仅作为区域代理的区域参数：host 为官方主站或通道为 tv / app 时不生效
     [Theory]
+    [InlineData("cn", "cn")]
     [InlineData("hk", "hk")]
     [InlineData("tw", "tw")]
     [InlineData("th", "th")]
     [InlineData("TW", "tw")]
     [InlineData(" th ", "th")]
     [InlineData("th&fnval=0", "")]
-    [InlineData("cn", "")]
-    [InlineData("", "")]
-    public void ResolveConfig_Area_MatchesWhitelistOrEmpty(string area, string expected)
+    [InlineData("us", "")]
+    public void ResolveConfig_Area_WebProxyMatchesWhitelistOrEmpty(string area, string expected)
     {
-        var request = new DownloadRequest { Url = "av1", Area = area };
+        var request = new DownloadRequest { Url = "av1", Area = area, Host = "proxy.example.com" };
         var config = WorkSetup.ResolveConfig(request, ApiType.Web);
         Assert.Equal(expected, config.Area);
     }
 
-    // host 三兄弟为空串 / 纯空白时回落官方默认，避免拼出 https:///... 抛 UriFormatException
+    [Theory]
+    [InlineData(ApiType.Web, "")]
+    [InlineData(ApiType.Intl, "")]
+    [InlineData(ApiType.Tv, "proxy.example.com")]
+    [InlineData(ApiType.App, "proxy.example.com")]
+    public void ResolveConfig_Area_InactiveWithoutProxyOrOnOtherApis(ApiType api, string host)
+    {
+        var request = new DownloadRequest { Url = "av1", Area = "hk", Host = host };
+        var config = WorkSetup.ResolveConfig(request, api);
+        Assert.Equal("", config.Area);
+    }
+
+    // host 三兄弟为空串 / 纯空白时回落官方默认，避免拼出 https:///... 抛不可读的 UriFormatException
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
