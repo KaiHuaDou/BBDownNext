@@ -28,11 +28,13 @@
 - **TV 通道横屏视频带平台水印**
     - `--api tv` 的 UGC 请求默认不带 `is_proj=1`，横屏稿件取无水印的 720P 源；响应为竖屏且最高只有 480P 时带 `is_proj=1` 重取
 - 修复 `intl` 通道经 `--host` 代理取流时签名参数顺序错误导致的验签失败
+- **`.NET 10` SDK 下安装全局工具报错**
+    - 工具包补充 `net10.0` 资产，`dotnet tool install -g BBDownNext` 在 .NET 10 SDK 下可用
 
 ### 构建
 
 - NuGet 推送由 nupkg 自动附带 snupkg
-- `BBDownNext` 工具包附带根目录 README，并增加 `net10.0` 目标框架，`net11.0` 保持为 AOT 发布目标
+- `BBDownNext` 工具包附带根目录 README，`net11.0` 保持为 AOT 发布目标
 - Linux glibc 产物使用 Ubuntu 20.04 LTS sysroot 链接，最低 glibc 需求为 2.31
 - 修复构建 sysroot 误读宿主 dpkg 状态导致取包失败；更新 NuGet 与 WebUI 依赖
 
